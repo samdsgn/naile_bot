@@ -53,20 +53,16 @@ def _weekday_name(d: datetime.date) -> str:
 async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     user_tg = cb.from_user
-    # Предзаполняем имя и телефон из предыдущих записей
+    # Предзаполняем имя и телефон из профиля пользователя
     name = user_tg.full_name or user_tg.username
     phone = None
     async with async_session() as session:
         from bot.database.repository import get_or_create_user
         db_user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
-        from bot.database.repository import list_user_bookings
-        bookings = await list_user_bookings(session, db_user.id)
-        if bookings:
-            last = bookings[-1]
-            if last.name:
-                name = last.name
-            if last.phone:
-                phone = last.phone
+        if db_user.name:
+            name = db_user.name
+        if db_user.phone:
+            phone = db_user.phone
         services = await list_active_services(session)
     if not services:
         await cb.message.edit_text(
@@ -94,15 +90,12 @@ async def start_booking_from_service(cb: CallbackQuery, state: FSMContext) -> No
         if not service or not service.is_active:
             await cb.answer("Услуга не найдена", show_alert=True)
             return
-        from bot.database.repository import get_or_create_user, list_user_bookings
+        from bot.database.repository import get_or_create_user
         db_user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
-        bookings = await list_user_bookings(session, db_user.id)
-        if bookings:
-            last = bookings[-1]
-            if last.name:
-                name = last.name
-            if last.phone:
-                phone = last.phone
+        if db_user.name:
+            name = db_user.name
+        if db_user.phone:
+            phone = db_user.phone
     await state.update_data(service_id=service_id, name=name, phone=phone)
     await state.set_state(BookingStates.choosing_date)
     async with async_session() as session:
@@ -369,6 +362,10 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
                 await cb.answer("К сожалению, этот слот только что заняли. Попробуйте другой.", show_alert=True)
                 return
             service = await get_service(session, service_id)
+            # Сохраняем имя и телефон в профиль пользователя
+            user.name = name
+            user.phone = phone
+            await session.flush()
             booking = await create_booking(
                 session,
                 user_id=user.id,
@@ -376,8 +373,6 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
                 booking_date=booking_date,
                 start_time=start_time,
                 end_time=end_time,
-                name=name,
-                phone=phone,
                 status=BookingStatus.confirmed,
             )
             await session.flush()
