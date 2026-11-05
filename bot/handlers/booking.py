@@ -13,6 +13,7 @@ from aiogram.types import CallbackQuery, Contact, Message
 from bot.database.engine import async_session
 from bot.database.models import BookingStatus
 from bot.database.repository import (
+    get_or_create_user,
     get_service,
     list_active_services,
 )
@@ -247,7 +248,10 @@ async def _finish_phone(message: Message, state: FSMContext, phone: str) -> None
 
 
 @router.callback_query(F.data == "booking_confirm")
-async def confirm_booking(cb: CallbackQuery, state: FSMContext, user) -> None:
+async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
+    user_tg = cb.from_user
+    async with async_session() as session:
+        user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
     data = await state.get_data()
     service_id = data.get("service_id")
     date_str = data.get("date")
