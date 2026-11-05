@@ -74,7 +74,7 @@ async def gallery_prev(cb: CallbackQuery, state) -> None:
 
 
 async def _render_gallery_item(cb: CallbackQuery, item) -> None:
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, InputMediaPhoto
     from bot.keyboards import back_kb
 
     caption = item.caption or "✨"
@@ -85,8 +85,9 @@ async def _render_gallery_item(cb: CallbackQuery, item) -> None:
         ],
         [InlineKeyboardButton(text="← Назад", callback_data="main_menu")],
     ])
+    media = InputMediaPhoto(media=item.file_id, caption=caption)
     try:
-        await cb.message.edit_caption(caption=caption, reply_markup=kb)
+        await cb.message.edit_media(media=media, reply_markup=kb)
     except Exception:
         await cb.message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
     await cb.answer()
