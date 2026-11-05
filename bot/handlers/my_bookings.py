@@ -136,14 +136,20 @@ async def my_booking_reschedule(cb: CallbackQuery, state: FSMContext) -> None:
         booking.status = BookingStatus.cancelled
         await session.commit()
         service_id = booking.service_id
-    # Start new booking
-    await state.clear()
-    await state.set_state(BookingStates.choosing_service)
-    async with async_session() as session:
-        services = await list_active_services(session)
-    from bot.keyboards import booking_services_kb
-    await cb.message.answer("Запись отменена. Выбери новое время:", reply_markup=booking_services_kb(services))
-    await cb.answer()
+        # Get user profile for name/phone
+        db_user = await get_or_create_user(session, telegram_id=user.id, name=user.full_name if hasattr(user, 'full_name') else None)
+        user_name = db_user.name
+        user_phone = db_user.phone
+        # Start new booking with same service, go directly to date selection
+        await state.clear()
+        await state.set_state(BookingStates.choosing_date)
+        await state.update_data(service_id=service_id, date=None, start_time=None, end_time=None, name=user_name, phone=user_phone)
+        from bot.services.booking_flow import get_available_dates
+        from bot.keyboards import booking_dates_kb
+        async with async_session() as session:
+            dates = await get_available_dates(session, service_id)
+        await cb.message.answer("Выбери новую дату:", reply_markup=booking_dates_kb(dates))
+        await cb.answer()
 
 
 @router.callback_query(F.data == "mybooking_history")
