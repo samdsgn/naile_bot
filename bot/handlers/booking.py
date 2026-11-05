@@ -310,11 +310,9 @@ async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
         resize_keyboard=True,
         one_time_keyboard=True,
     )
-    inline_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")],
-    ])
+    from bot.keyboards import main_menu_kb
     await cb.message.answer("Нажмите кнопку ниже, чтобы отправить контакт:", reply_markup=kb)
-    await cb.message.answer("Или вернитесь в меню:", reply_markup=inline_kb)
+    await cb.message.answer("Или вернитесь в меню:", reply_markup=main_menu_kb())
     await cb.answer()
 
 
