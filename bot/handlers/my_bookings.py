@@ -9,7 +9,7 @@ from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 
 from bot.database.engine import async_session
-from bot.database.models import BookingStatus
+from bot.database.models import BookingStatus, Service
 from bot.database.repository import (
     get_booking,
     list_active_services,
@@ -68,6 +68,13 @@ async def _show_upcoming(cb: CallbackQuery, user) -> None:
             user.id,
             statuses=[BookingStatus.pending, BookingStatus.confirmed],
         )
+        # Eagerly load service titles
+        for b in bookings:
+            if b.service_id:
+                svc = await session.get(Service, b.service_id)
+                b._svc_title = svc.title if svc else "Услуга"
+            else:
+                b._svc_title = "Услуга"
     today = datetime.date.today()
     upcoming = [
         b for b in bookings if b.booking_date >= today and b.status in (BookingStatus.pending, BookingStatus.confirmed)
@@ -79,15 +86,14 @@ async def _show_upcoming(cb: CallbackQuery, user) -> None:
     else:
         lines = [header("Мои записи") + "\n"]
         for b in upcoming:
-            emoji = _status_emoji(b.status.value)
-            lines.append(
-                f"{emoji} #{b.id} {_format_date(b.booking_date)} "
-                f"{_format_time(b.start_time)}–{_format_time(b.end_time)}"
-            )
+            emoji = "✅" if b.status.value == "confirmed" else "⏳"
+            svc = b._svc_title if hasattr(b, "_svc_title") else "Услуга"
+            lines.append(f"{emoji} {svc} — {b.booking_date.strftime('%d.%m')} {b.start_time.strftime('%H:%M')}–{b.end_time.strftime('%H:%M')}")
         text = "\n".join(lines)
         kb_rows = []
         for b in upcoming:
-            kb_rows.append([InlineKeyboardButton(text=f"#{b.id} {_format_date(b.booking_date)} {_format_time(b.start_time)}", callback_data=f"mybooking_view_{b.id}")])
+            svc = b._svc_title if hasattr(b, "_svc_title") else "Услуга"
+            kb_rows.append([InlineKeyboardButton(text=f"{svc} {b.booking_date.strftime('%d.%m')} {b.start_time.strftime('%H:%M')}", callback_data=f"mybooking_view_{b.id}")])
         kb_rows.append([InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")])
         kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
     try:
