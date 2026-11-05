@@ -36,7 +36,7 @@ async def about(cb: CallbackQuery) -> None:
     text = "\n".join(lines)
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     from bot.keyboards import back_kb
-    MASTER_FILE_ID = "AgACAgQAAxkDAAODauvurGvviYQGI6MzRYhdp07oEW4AAukOaxtT0GVTjaYG5Ii5h1kBAAMCAAN5AAM9BA"
+    MASTER_FILE_ID = "AgACAgIAAxkDAAOHauvxROowZmU8btozDCo9wWy4KHAAAuUfaxtnJ2BLnf2SBqDC4CQBAAMCAAN5AAM9BA"
     kb = back_kb()
     try:
         await cb.message.answer_photo(photo=MASTER_FILE_ID, caption=text, reply_markup=kb)
