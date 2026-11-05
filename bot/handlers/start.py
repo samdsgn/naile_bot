@@ -26,7 +26,7 @@ async def cmd_start(message: Message) -> None:
         + "и записаться на удобное время."
     )
     from bot.keyboards import main_menu_kb
-    LOGO_FILE_ID = "AgACAgIAAxkDAAN2auvsiqb4l8HtH9xzYf8wK-VwJKkAAtgfaxtnJ2BLapBJGQ2wtpcBAAMCAAN4AAM9BA"
+    LOGO_FILE_ID = "AgACAgIAAxkDAAN5auvs5qsoGnj-lXwgqQE3EHeW1xgAAtsfaxtnJ2BLEwpgrx9tWdgBAAMCAAN3AAM9BA"
     try:
         await message.answer_photo(photo=LOGO_FILE_ID, caption=text, reply_markup=main_menu_kb())
     except Exception:
