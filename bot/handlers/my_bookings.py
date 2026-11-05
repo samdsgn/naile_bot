@@ -264,7 +264,14 @@ async def my_booking_cancel_do(cb: CallbackQuery) -> None:
         from bot.database.models import Service
         service = await session.get(Service, booking.service_id) if booking.service_id else None
     text = "Запись отменена ✨\n\nЕсли передумаешь — напиши, пожалуйста, заранее."
-    await cb.message.edit_text(text, reply_markup=my_bookings_kb())
+    try:
+        await cb.message.edit_text(text, reply_markup=my_bookings_kb())
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=my_bookings_kb())
     await cb.answer()
     # Уведомление админу/мастеру
     try:

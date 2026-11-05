@@ -14,9 +14,12 @@ from bot.database.models import Booking, BookingStatus, Service, User
 logger = logging.getLogger("naile")
 
 
-def _safe_send(bot: Bot, chat_id: int, text: str) -> None:
+async def _safe_send(bot: Bot, chat_id: int, text: str) -> None:
+    if bot is None:
+        logger.warning("Bot is None, cannot send message to %s", chat_id)
+        return
     try:
-        bot.send_message(chat_id=chat_id, text=text)
+        await bot.send_message(chat_id=chat_id, text=text)
     except TelegramRetryAfter as exc:
         logger.warning("Telegram retry after %s: %s", exc.retry_after, exc)
     except TelegramBadRequest as exc:
@@ -37,7 +40,7 @@ async def notify_master_new_booking(bot: Bot, booking: Booking, user: User, serv
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}\n"
         f"Стоимость: {service.price if service else '—'}"
     )
-    _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
+    await _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
 
 
 async def notify_client_booking_created(bot: Bot, booking: Booking, user: User, service: Service | None) -> None:
@@ -52,7 +55,7 @@ async def notify_client_booking_created(bot: Bot, booking: Booking, user: User, 
         f"Телефон: {user.phone or '—'}\n\n"
         "Если нужно отменить или изменить запись — напишите, пожалуйста, заранее."
     )
-    _safe_send(bot, user.telegram_id, text)
+    await _safe_send(bot, user.telegram_id, text)
 
 
 async def notify_client_booking_cancelled(bot: Bot, booking: Booking, user: User, service: Service | None) -> None:
@@ -62,7 +65,7 @@ async def notify_client_booking_cancelled(bot: Bot, booking: Booking, user: User
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}\n\n"
         "Если это ошибка — напишите, пожалуйста, сразу."
     )
-    _safe_send(bot, user.telegram_id, text)
+    await _safe_send(bot, user.telegram_id, text)
 
 
 async def notify_master_booking_cancelled(bot: Bot, booking: Booking, user: User, service: Service | None) -> None:
@@ -74,7 +77,7 @@ async def notify_master_booking_cancelled(bot: Bot, booking: Booking, user: User
         f"Дата: {booking.booking_date.isoformat()}\n"
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}"
     )
-    _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
+    await _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
 
 
 async def notify_master_booking_status_changed(
@@ -94,7 +97,7 @@ async def notify_master_booking_status_changed(
         f"Дата: {booking.booking_date.isoformat()}\n"
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}"
     )
-    _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
+    await _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
 
 
 async def notify_client_reminder(bot: Bot, booking: Booking, user: User, service: Service | None, when: str) -> None:
@@ -106,7 +109,7 @@ async def notify_client_reminder(bot: Bot, booking: Booking, user: User, service
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}\n\n"
         "Ждём вас ✨"
     )
-    _safe_send(bot, user.telegram_id, text)
+    await _safe_send(bot, user.telegram_id, text)
 
 
 async def notify_master_reminder(bot: Bot, booking: Booking, user: User, service: Service | None, when: str) -> None:
@@ -119,4 +122,4 @@ async def notify_master_reminder(bot: Bot, booking: Booking, user: User, service
         f"Дата: {booking.booking_date.isoformat()}\n"
         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}"
     )
-    _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
+    await _safe_send(bot, settings.MASTER_TELEGRAM_ID, text)
