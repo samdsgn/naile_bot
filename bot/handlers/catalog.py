@@ -23,15 +23,32 @@ async def show_catalog(cb: CallbackQuery) -> None:
         services = await list_active_services(session)
 
     if not services:
-        await cb.message.edit_text(
-            "Пока здесь пусто, но мы уже готовим для тебя лучшие предложения 💅",
-            reply_markup=_back_kb(),
-        )
+        try:
+            await cb.message.edit_text(
+                "Пока здесь пусто, но мы уже готовим для тебя лучшие предложения 💅",
+                reply_markup=_back_kb(),
+            )
+        except Exception:
+            try:
+                await cb.message.delete()
+            except Exception:
+                pass
+            await cb.message.answer(
+                "Пока здесь пусто, но мы уже готовим для тебя лучшие предложения 💅",
+                reply_markup=_back_kb(),
+            )
         await cb.answer()
         return
 
     text = header("Услуги и цены") + "\n\nВыбери услугу, чтобы подробнее узнать о ней:"
-    await cb.message.edit_text(text, reply_markup=catalog_kb(services))
+    try:
+        await cb.message.edit_text(text, reply_markup=catalog_kb(services))
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=catalog_kb(services))
     await cb.answer()
 
 

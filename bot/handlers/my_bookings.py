@@ -61,10 +61,15 @@ from bot.styles import booking_summary, empty_state, header, status_badge
 @router.callback_query(F.data == "mybookings")
 async def my_bookings_tabs(cb: CallbackQuery) -> None:
     user = await _get_user(cb)
-    await cb.message.edit_text(
-        header("Мои записи") + "\n\nВыберите раздел:",
-        reply_markup=my_bookings_kb(),
-    )
+    text = header("Мои записи") + "\n\nВыберите раздел:"
+    try:
+        await cb.message.edit_text(text, reply_markup=my_bookings_kb())
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=my_bookings_kb())
     await cb.answer()
 
 
