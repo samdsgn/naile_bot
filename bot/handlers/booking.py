@@ -1,0 +1,312 @@
+"""Запись на услугу — FSM сценарий."""
+
+from __future__ import annotations
+
+import datetime
+import logging
+import re
+
+from aiogram import Router, F
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Contact, Message
+
+from bot.database.engine import async_session
+from bot.database.models import BookingStatus
+from bot.database.repository import (
+    get_service,
+    list_active_services,
+)
+from bot.keyboards import (
+    booking_confirm_kb,
+    booking_dates_kb,
+    booking_phone_kb,
+    booking_services_kb,
+    booking_times_kb,
+    booking_back_kb,
+    back_kb,
+    main_menu_kb,
+)
+from aiogram.types import InlineKeyboardMarkup
+from bot.services.booking_flow import (
+    create_booking,
+    get_available_dates,
+    get_available_times,
+    is_slot_free,
+)
+from bot.states.booking import BookingStates
+
+logger = logging.getLogger("naile")
+router = Router()
+
+
+def _weekday_name(d: datetime.date) -> str:
+    return d.strftime("%a, %d %b")
+
+
+# ---- Начало записи ----
+
+
+@router.callback_query(F.data == "book")
+async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
+    async with async_session() as session:
+        services = await list_active_services(session)
+    if not services:
+        await cb.message.edit_text(
+            "Пока нет доступных услуг 💅", reply_markup=main_menu_kb()
+        )
+        await cb.answer()
+        return
+    await state.set_state(BookingStates.choosing_service)
+    await state.update_data(service_id=None, date=None, start_time=None, end_time=None, name=None, phone=None)
+    await cb.message.edit_text(
+        "Выбери услугу:", reply_markup=booking_services_kb(services)
+    )
+    await cb.answer()
+
+
+# ---- Выбор услуги ----
+
+
+@router.callback_query(F.data.startswith("bsvc_"))
+async def choose_service(cb: CallbackQuery, state: FSMContext) -> None:
+    service_id = int(cb.data.split("_")[1])
+    async with async_session() as session:
+        service = await get_service(session, service_id)
+    if not service:
+        await cb.answer("Услуга не найдена", show_alert=True)
+        return
+    await state.update_data(service_id=service_id)
+    await state.set_state(BookingStates.choosing_date)
+    dates = await get_available_dates()
+    if not dates:
+        await cb.message.edit_text(
+            "Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu")
+        )
+        await cb.answer()
+        return
+    kb = booking_dates_kb([(_weekday_name(d), d.isoformat()) for d in dates])
+    from aiogram.types import InlineKeyboardMarkup
+    rows = kb.inline_keyboard + booking_back_kb("booking_service").inline_keyboard
+    await cb.message.edit_text(
+        f"<b>{service.title}</b>\nВыбери дату:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows)
+    )
+    await cb.answer()
+
+
+# ---- Выбор даты ----
+
+
+@router.callback_query(F.data.startswith("bdate_"))
+async def choose_date(cb: CallbackQuery, state: FSMContext) -> None:
+    date_str = cb.data.split("_", 1)[1]
+    try:
+        booking_date = datetime.date.fromisoformat(date_str)
+    except ValueError:
+        await cb.answer("Некорректная дата", show_alert=True)
+        return
+    data = await state.get_data()
+    service_id = data.get("service_id")
+    if not service_id:
+        await cb.answer("Сначала выбери услугу", show_alert=True)
+        return
+    async with async_session() as session:
+        service = await get_service(session, service_id)
+    if not service:
+        await cb.answer("Услуга не найдена", show_alert=True)
+        return
+    times = await get_available_times(session, booking_date, service.duration)
+    if not times:
+        await cb.answer("На эту дату нет свободного времени", show_alert=True)
+        return
+    await state.update_data(date=booking_date.isoformat())
+    await state.set_state(BookingStates.choosing_time)
+    labels = [f"{s.strftime('%H:%M')}–{e.strftime('%H:%M')}" for s, e in times]
+    kb = booking_times_kb(list(zip(labels, [f"{s.isoformat()}|{e.isoformat()}" for s, e in times])))
+    from aiogram.types import InlineKeyboardMarkup
+    rows = kb.inline_keyboard + booking_back_kb("booking_date").inline_keyboard
+    await cb.message.edit_text(
+        f"<b>{service.title}</b>\nДата: {_weekday_name(booking_date)}\nВыбери время:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows)
+    )
+    await cb.answer()
+
+
+# ---- Выбор времени ----
+
+
+@router.callback_query(F.data.startswith("btime_"))
+async def choose_time(cb: CallbackQuery, state: FSMContext) -> None:
+    value = cb.data.split("_", 1)[1]
+    try:
+        start_str, end_str = value.split("|")
+        start_time = datetime.time.fromisoformat(start_str)
+        end_time = datetime.time.fromisoformat(end_str)
+    except ValueError:
+        await cb.answer("Некорректное время", show_alert=True)
+        return
+    data = await state.get_data()
+    date_str = data.get("date")
+    service_id = data.get("service_id")
+    if not date_str or not service_id:
+        await cb.answer("Сначала выбери дату и услугу", show_alert=True)
+        return
+    # повторная проверка слота
+    async with async_session() as session:
+        if not await is_slot_free(session, datetime.date.fromisoformat(date_str), start_time, end_time):
+            await cb.answer("Этот слот уже занят, выбери другое время", show_alert=True)
+            return
+    await state.update_data(start_time=start_time.isoformat(), end_time=end_time.isoformat())
+    await state.set_state(BookingStates.entering_name)
+    await cb.message.edit_text(
+        "Введите ваше имя:", reply_markup=booking_back_kb("booking_date")
+    )
+    await cb.answer()
+
+
+# ---- Имя ----
+
+
+@router.message(BookingStates.entering_name)
+async def enter_name(message: Message, state: FSMContext) -> None:
+    name = message.text.strip() if message.text else ""
+    if not name or len(name) < 2:
+        await message.answer("Имя слишком короткое, попробуй ещё раз.")
+        return
+    await state.update_data(name=name)
+    await state.set_state(BookingStates.entering_phone)
+    await message.answer(
+        "Как с вами связаться? Выберите способ:", reply_markup=booking_phone_kb()
+    )
+
+
+# ---- Телефон ----
+
+
+@router.callback_query(F.data == "booking_send_contact")
+async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(BookingStates.entering_phone)
+    from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+    kb = ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📱 Отправить номер", request_contact=True)]],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+    await cb.message.answer("Нажмите кнопку ниже, чтобы отправить контакт:", reply_markup=kb)
+    await cb.answer()
+
+
+@router.message(BookingStates.entering_phone, F.contact)
+async def process_contact(message: Message, state: FSMContext) -> None:
+    contact: Contact = message.contact
+    phone = contact.phone_number
+    await _finish_phone(message, state, phone)
+
+
+@router.callback_query(F.data == "booking_enter_phone")
+async def enter_phone_manual(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(BookingStates.entering_phone)
+    await cb.message.answer("Введите номер телефона в формате +7XXX...:", reply_markup=back_kb("booking_date"))
+    await cb.answer()
+
+
+@router.message(BookingStates.entering_phone)
+async def process_phone(message: Message, state: FSMContext) -> None:
+    phone = message.text.strip() if message.text else ""
+    if not _valid_phone(phone):
+        await message.answer("Неверный формат. Введите номер в формате +7XXX...")
+        return
+    await _finish_phone(message, state, phone)
+
+
+# ---- Подтверждение ----
+
+
+@router.callback_query(F.data == "booking_confirm")
+async def confirm_booking(cb: CallbackQuery, state: FSMContext, user) -> None:
+    data = await state.get_data()
+    service_id = data.get("service_id")
+    date_str = data.get("date")
+    start_str = data.get("start_time")
+    end_str = data.get("end_time")
+    name = data.get("name")
+    phone = data.get("phone")
+    if not all([service_id, date_str, start_str, end_str, name, phone]):
+        await cb.answer("Данные неполные, начните заново", show_alert=True)
+        await state.clear()
+        return
+    booking_date = datetime.date.fromisoformat(date_str)
+    start_time = datetime.time.fromisoformat(start_str)
+    end_time = datetime.time.fromisoformat(end_str)
+    async with async_session() as session:
+        async with session.begin():
+            if not await is_slot_free(session, booking_date, start_time, end_time):
+                await cb.answer("К сожалению, этот слот только что заняли. Попробуйте другой.", show_alert=True)
+                return
+            service = await get_service(session, service_id)
+            booking = await create_booking(
+                session,
+                user_id=user.id,
+                service_id=service_id,
+                booking_date=booking_date,
+                start_time=start_time,
+                end_time=end_time,
+                name=name,
+                phone=phone,
+                status=BookingStatus.confirmed,
+            )
+            await session.flush()
+            booking_number = booking.id
+    text = (
+        f"<b>ВАША ЗАПИСЬ #{booking_number}</b>\n\n"
+        f"Услуга: {service.title if service else service_id}\n"
+        f"Дата: {_weekday_name(booking_date)}\n"
+        f"Время: {start_time.strftime('%H:%M')}–{end_time.strftime('%H:%M')}\n"
+        f"Продолжительность: {service.duration if service else '?'} мин.\n"
+        f"Стоимость: {service.price if service else '?'}\n"
+        f"Имя: {name}\n"
+        f"Телефон: {phone}\n\n"
+        "Если нужно отменить или изменить запись — напишите, пожалуйста, заранее."
+    )
+    await cb.message.edit_text(text, reply_markup=main_menu_kb())
+    await cb.answer("Запись подтверждена ✨")
+    await state.clear()
+    # уведомление админу/мастеру
+    try:
+        from aiogram import Bot
+        from bot.services import notifications
+        bot = cb.bot
+        await notifications.notify_master_new_booking(bot, booking, user, service)
+        await notifications.notify_client_booking_created(bot, booking, user, service)
+    except Exception as exc:
+        logger.exception("Не удалось отправить уведомление: %s", exc)
+
+
+@router.callback_query(F.data == "booking_edit")
+async def edit_booking(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(BookingStates.choosing_service)
+    data = await state.get_data()
+    service_id = data.get("service_id")
+    async with async_session() as session:
+        services = await list_active_services(session)
+    kb = booking_services_kb(services)
+    rows = kb.inline_keyboard + back_kb("main_menu").inline_keyboard
+    await cb.message.edit_text(
+        "Выбери новую услугу:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows)
+    )
+    await cb.answer()
+
+
+# ---- Отмена ----
+
+
+@router.callback_query(F.data == "cancel_booking")
+async def cancel_booking(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
+    await cb.message.edit_text("Запись отменена. Если передумаешь — я всегда здесь ✨", reply_markup=main_menu_kb())
+    await cb.answer()
+
+
+# ---- Утилиты ----
+
+
+def _valid_phone(phone: str) -> bool:
+    return bool(re.fullmatch(r"\+7\d{10}", phone.replace(" ", "")))

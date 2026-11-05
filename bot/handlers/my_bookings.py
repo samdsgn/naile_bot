@@ -1,0 +1,227 @@
+"""Мои записи — личный кабинет."""
+
+from __future__ import annotations
+
+import datetime
+import logging
+
+from aiogram import Router, F
+from aiogram.types import CallbackQuery, Message
+
+from bot.database.engine import async_session
+from bot.database.models import BookingStatus
+from bot.database.repository import (
+    get_booking,
+    list_user_bookings,
+    update_booking_status,
+)
+from bot.keyboards import (
+    booking_detail_kb,
+    booking_item_kb,
+    my_bookings_kb,
+    my_history_kb,
+)
+from bot.services.booking_flow import is_slot_free
+
+logger = logging.getLogger("naile")
+router = Router()
+
+
+def _status_emoji(status: str) -> str:
+    return {
+        "pending": "⏳",
+        "confirmed": "✅",
+        "cancelled": "❌",
+        "completed": "🏁",
+        "no_show": "🙈",
+    }.get(status, "❓")
+
+
+def _format_date(d: datetime.date) -> str:
+    return d.strftime("%d.%m.%Y")
+
+
+def _format_time(t: datetime.time) -> str:
+    return t.strftime("%H:%M")
+
+
+from bot.styles import booking_summary, empty_state, header, status_badge
+
+
+# ---- Вкладки ----
+
+
+@router.callback_query(F.data == "mybookings")
+async def my_bookings_tabs(cb: CallbackQuery, user) -> None:
+    await cb.message.edit_text(
+        header("Мои записи") + "\n\nВыберите раздел:",
+        reply_markup=my_bookings_kb(),
+    )
+    await cb.answer()
+
+
+# ---- Предстоящие ----
+
+
+@router.callback_query(F.data == "mybooking_upcoming")
+async def my_bookings_upcoming(cb: CallbackQuery, user) -> None:
+    async with async_session() as session:
+        bookings = await list_user_bookings(
+            session,
+            user.id,
+            statuses=[BookingStatus.pending, BookingStatus.confirmed],
+        )
+    # фильтруем прошедшие
+    today = datetime.date.today()
+    upcoming = [
+        b for b in bookings if b.booking_date >= today and b.status in (BookingStatus.pending, BookingStatus.confirmed)
+    ]
+    upcoming.sort(key=lambda b: (b.booking_date, b.start_time))
+    if not upcoming:
+        text = empty_state("У тебя пока нет предстоящих записей ✨")
+        kb = my_bookings_kb()
+    else:
+        lines = [header("Предстоящие записи") + "\n"]
+        for b in upcoming:
+            emoji = _status_emoji(b.status.value)
+            lines.append(
+                f"{emoji} #{b.id} {_format_date(b.booking_date)} "
+                f"{_format_time(b.start_time)}–{_format_time(b.end_time)}"
+            )
+        text = "\n".join(lines)
+        kb = my_bookings_kb()
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer()
+
+
+# ---- История ----
+
+
+@router.callback_query(F.data == "mybooking_history")
+async def my_bookings_history(cb: CallbackQuery, user) -> None:
+    async with async_session() as session:
+        bookings = await list_user_bookings(
+            session,
+            user.id,
+            statuses=[BookingStatus.cancelled, BookingStatus.completed, BookingStatus.no_show],
+        )
+    bookings.sort(key=lambda b: (b.booking_date, b.start_time), reverse=True)
+    if not bookings:
+        text = empty_state("История записей пуста")
+        kb = my_bookings_kb()
+    else:
+        lines = [header("История записей") + "\n"]
+        for b in bookings[:20]:
+            emoji = _status_emoji(b.status.value)
+            lines.append(
+                f"{emoji} #{b.id} {_format_date(b.booking_date)} "
+                f"{_format_time(b.start_time)}–{_format_time(b.end_time)} [{b.status.value}]"
+            )
+        text = "\n".join(lines)
+        kb = my_bookings_kb()
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer()
+
+
+# ---- Детали записи ----
+
+
+@router.callback_query(F.data.startswith("mybooking_view_"))
+async def my_booking_detail(cb: CallbackQuery, user) -> None:
+    booking_id = int(cb.data.split("_")[-1])
+    async with async_session() as session:
+        booking = await get_booking(session, booking_id)
+        if not booking or booking.user_id != user.id:
+            await cb.answer("Запись не найдена или не принадлежит тебе", show_alert=True)
+            return
+        from bot.database.models import Service
+        service = await session.get(Service, booking.service_id) if booking.service_id else None
+    text = (
+        header("NAILÉ STUDIO")
+        + "\n\n"
+        + f"Номер записи: #{booking.id}\n\n"
+        + f"Услуга: {service.title if service else '—'}\n"
+        + f"Дата: {_format_date(booking.booking_date)}\n"
+        + f"Время: {_format_time(booking.start_time)}–{_format_time(booking.end_time)}\n"
+        + f"Стоимость: {service.price if service else '—'}\n"
+        + f"Статус: {status_badge(booking.status)}"
+    )
+    can_cancel = booking.status in (BookingStatus.pending, BookingStatus.confirmed) and booking.booking_date > datetime.date.today()
+    await cb.message.edit_text(text, reply_markup=booking_detail_kb(booking.id, can_cancel))
+    await cb.answer()
+
+
+# ---- Отмена записи ----
+
+
+@router.callback_query(F.data.startswith("mybooking_cancel_"))
+async def my_booking_cancel_confirm(cb: CallbackQuery, user) -> None:
+    booking_id = int(cb.data.split("_")[-1])
+    async with async_session() as session:
+        booking = await get_booking(session, booking_id)
+        if not booking or booking.user_id != user.id:
+            await cb.answer("Запись не найдена", show_alert=True)
+            return
+        if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
+            await cb.answer("Эту запись уже нельзя отменить", show_alert=True)
+            return
+        if booking.booking_date <= datetime.date.today():
+            await cb.answer("Нельзя отменить запись на сегодня или в прошлом", show_alert=True)
+            return
+    await cb.message.edit_text(
+        "Ты уверена, что хочешь отменить запись? Это действие нельзя будет отменить.",
+        reply_markup=booking_cancel_confirm_kb(booking_id),
+    )
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("mybooking_cancel_do_"))
+async def my_booking_cancel_do(cb: CallbackQuery, user) -> None:
+    booking_id = int(cb.data.split("_")[-1])
+    async with async_session() as session:
+        booking = await get_booking(session, booking_id)
+        if not booking or booking.user_id != user.id:
+            await cb.answer("Запись не найдена", show_alert=True)
+            return
+        if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
+            await cb.answer("Запись уже отменена или завершена", show_alert=True)
+            return
+        if booking.booking_date <= datetime.date.today():
+            await cb.answer("Нельзя отменить запись на сегодня или в прошлом", show_alert=True)
+            return
+        # Проверяем слот ещё раз (он освободится)
+        was_free = await is_slot_free(
+            session,
+            booking.booking_date,
+            booking.start_time,
+            booking.end_time,
+            exclude_booking_id=booking.id,
+        )
+        # Отменяем
+        booking.status = BookingStatus.cancelled
+        await session.flush()
+        service = await session.get(Service, booking.service_id) if booking.service_id else None
+    text = "Запись отменена ✨\n\nЕсли передумаешь — напиши, пожалуйста, заранее."
+    await cb.message.edit_text(text, reply_markup=my_bookings_kb())
+    await cb.answer()
+    # Уведомление админу/мастеру
+    try:
+        from aiogram import Bot
+        from bot.services import notifications
+        bot = cb.bot
+        await notifications.notify_master_booking_cancelled(bot, booking, user, service)
+        await notifications.notify_client_booking_cancelled(bot, booking, user, service)
+    except Exception as exc:
+        logger.exception("Не удалось отправить уведомление об отмене: %s", exc)
+
+
+# ---- Возврат ----
+
+
+@router.callback_query(F.data == "mybookings_back")
+async def my_bookings_back(cb: CallbackQuery, user) -> None:
+    await cb.message.edit_text(
+        "<b>Мои записи</b>\n\nВыберите раздел:",
+        reply_markup=my_bookings_kb(),
+    )
+    await cb.answer()

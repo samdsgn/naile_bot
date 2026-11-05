@@ -1,0 +1,18 @@
+services:
+  naile_bot:
+    build: .
+    container_name: naile_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./assets:/app/assets
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./data/naile.db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import bot.database.engine; print('ok')"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
