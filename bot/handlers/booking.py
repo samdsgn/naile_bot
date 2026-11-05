@@ -193,11 +193,8 @@ async def choose_date(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(BookingStates.choosing_time)
     labels = [f"{s.strftime('%H:%M')}–{e.strftime('%H:%M')}" for s, e in times]
     kb = booking_times_kb(list(zip(labels, [f"{s.isoformat()}|{e.isoformat()}" for s, e in times])))
-    from aiogram.types import InlineKeyboardMarkup
-    rows = kb.inline_keyboard + booking_back_kb("booking_date").inline_keyboard
     await cb.message.edit_text(
-        f"<b>{service.title}</b>\nДата: {_weekday_name(booking_date)}\nВыбери время:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows)
-    )
+        f"<b>{service.title}</b>\nДата: {_weekday_name(booking_date)}\nВыбери время:", reply_markup=kb)
     await cb.answer()
 
 
