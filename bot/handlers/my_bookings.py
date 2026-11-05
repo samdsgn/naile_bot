@@ -206,7 +206,7 @@ async def my_booking_detail(cb: CallbackQuery) -> None:
 # ---- Отмена записи ----
 
 
-@router.callback_query(F.data.startswith("mybooking_cancel_"))
+@router.callback_query(F.data.regexp(r"^mybooking_cancel_\d+$"))
 async def my_booking_cancel_confirm(cb: CallbackQuery) -> None:
     user = await _get_user(cb)
     user = await _get_user(cb)
