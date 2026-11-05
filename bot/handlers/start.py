@@ -99,14 +99,12 @@ async def text_gallery(message: Message, state) -> None:
 
 @router.message(F.text == "👩‍🎨 О мастере")
 async def text_about(message: Message) -> None:
-    from bot.handlers.about import show_about
     # about handler is callback-based; just show info
     await message.answer("О мастере Анна:\n\nМастер маникюра с опытом работы. Специализация: маникюр, гель-лак, дизайн ногтей, наращивание.\n\nЗапись через бота ✨")
 
 
 @router.message(F.text == "📍 Контакты")
 async def text_contacts(message: Message) -> None:
-    from bot.handlers.contacts import show_contacts
     await message.answer("Контакты:\n\n📍 Невский проспект, 28, Санкт-Петербург\n📞 +7 (999) 123-45-67\n🕐 Пн-Вс: 10:00-21:00\n\nЯндекс.Карты: https://yandex.ru/maps")
 
 
