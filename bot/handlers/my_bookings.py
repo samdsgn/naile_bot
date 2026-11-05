@@ -204,7 +204,15 @@ async def my_booking_detail(cb: CallbackQuery) -> None:
         + f"Статус: {status_badge(booking.status)}"
     )
     can_cancel = booking.status in (BookingStatus.pending, BookingStatus.confirmed) and booking.booking_date > datetime.date.today()
-    await cb.message.edit_text(text, reply_markup=booking_detail_kb(booking.id, can_cancel))
+    kb = booking_detail_kb(booking.id, can_cancel)
+    try:
+        await cb.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=kb)
     await cb.answer()
 
 
