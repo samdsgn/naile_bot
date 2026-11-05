@@ -424,7 +424,6 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
         from bot.services import notifications
         bot = cb.bot
         # Get user from DB
-        from bot.database.repository import get_or_create_user
         async with async_session() as usession:
             db_user = await get_or_create_user(usession, telegram_id=cb.from_user.id, name=cb.from_user.full_name or cb.from_user.username)
         await notifications.notify_master_new_booking(bot, booking, db_user, service)
