@@ -301,7 +301,7 @@ async def cancel_via_text(message: Message, state: FSMContext) -> None:
 @router.callback_query(F.data == "booking_send_contact")
 async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(BookingStates.entering_phone)
-    from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+    from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
     kb = ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
@@ -310,7 +310,11 @@ async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
         resize_keyboard=True,
         one_time_keyboard=True,
     )
+    inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")],
+    ])
     await cb.message.answer("Нажмите кнопку ниже, чтобы отправить контакт:", reply_markup=kb)
+    await cb.message.answer("Или вернитесь в меню:", reply_markup=inline_kb)
     await cb.answer()
 
 
