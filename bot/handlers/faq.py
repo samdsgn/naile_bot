@@ -25,5 +25,9 @@ FAQ_TEXT = (
 
 @router.callback_query(F.data == "faq")
 async def show_faq(cb: CallbackQuery) -> None:
-    await cb.message.edit_text(FAQ_TEXT, reply_markup=back_kb("main_menu"))
+    try:
+        await cb.message.edit_text(FAQ_TEXT, reply_markup=back_kb("main_menu"))
+    except Exception:
+        await cb.message.delete()
+        await cb.message.answer(FAQ_TEXT, reply_markup=back_kb("main_menu"))
     await cb.answer()
