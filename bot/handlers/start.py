@@ -27,7 +27,7 @@ async def cmd_start(message: Message) -> None:
         + "Здесь можно выбрать услугу, познакомиться с работами мастера "
         + "и записаться на удобное время."
     )
-    from bot.keyboards import main_menu_reply_kb
+    from bot.keyboards import main_menu_kb, main_menu_reply_kb
     try:
         await message.answer_photo(photo=LOGO_FILE_ID, caption=text, reply_markup=main_menu_reply_kb())
     except Exception:
@@ -49,7 +49,7 @@ async def cmd_demo(message: Message) -> None:
         + "Для админки используйте /admin.\n"
         + "Для запуска реального бота — настройте .env и запустите контейнер."
     )
-    from bot.keyboards import main_menu_reply_kb
+    from bot.keyboards import main_menu_kb, main_menu_reply_kb
     await message.answer(text, reply_markup=main_menu_reply_kb())
 
 
@@ -172,7 +172,7 @@ async def main_menu(cb: CallbackQuery) -> None:
         + "Здесь можно выбрать услугу, познакомиться с работами мастера "
         + "и записаться на удобное время."
     )
-    from bot.keyboards import main_menu_reply_kb
+    from bot.keyboards import main_menu_kb, main_menu_reply_kb
     LOGO_FILE_ID = "AgACAgIAAxkDAAN5auvs5qsoGnj-lXwgqQE3EHeW1xgAAtsfaxtnJ2BLEwpgrx9tWdgBAAMCAAN3AAM9BA"
     try:
         await cb.message.answer_photo(photo=LOGO_FILE_ID, caption=text, reply_markup=main_menu_reply_kb())
