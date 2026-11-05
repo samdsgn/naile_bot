@@ -111,15 +111,26 @@ async def start_booking_from_service(cb: CallbackQuery, state: FSMContext) -> No
     async with async_session() as session:
         dates = await get_available_dates(session)
     if not dates:
-        await cb.message.edit_text(
-            "Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu")
-        )
+        try:
+            await cb.message.edit_text("Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu"))
+        except Exception:
+            try:
+                await cb.message.delete()
+            except Exception:
+                pass
+            await cb.message.answer("Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu"))
         await cb.answer()
         return
-    await cb.message.edit_text(
-        f"<b>{service.title}</b>\nВыбери дату:",
-        reply_markup=booking_dates_kb([(_weekday_name(d), d.isoformat()) for d in dates]),
-    )
+    text = f"<b>{service.title}</b>\nВыбери дату:"
+    kb = booking_dates_kb([(_weekday_name(d), d.isoformat()) for d in dates])
+    try:
+        await cb.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=kb)
     await cb.answer()
 
 
