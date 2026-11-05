@@ -7,6 +7,8 @@ import logging
 from aiogram import Router, F
 from aiogram.types import CallbackQuery
 
+from bot.styles import header
+
 logger = logging.getLogger("naile")
 router = Router()
 
@@ -47,7 +49,7 @@ async def show_service(cb: CallbackQuery) -> None:
         await cb.answer("Услуга не найдена", show_alert=True)
         return
 
-    from bot.styles import service_card
+    from bot.styles import header, service_card
 
     caption = service_card(
         title=service.title,
