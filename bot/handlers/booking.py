@@ -77,7 +77,8 @@ async def choose_service(cb: CallbackQuery, state: FSMContext) -> None:
         return
     await state.update_data(service_id=service_id)
     await state.set_state(BookingStates.choosing_date)
-    dates = await get_available_dates()
+    async with async_session() as session:
+        dates = await get_available_dates(session)
     if not dates:
         await cb.message.edit_text(
             "Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu")

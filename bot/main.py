@@ -112,7 +112,9 @@ async def main() -> None:
     await dp.start_polling(bot)
 
 
-async def _global_error_handler(update: object, exception: Exception) -> bool:
+async def _global_error_handler(event: object) -> bool:
+    update = getattr(event, "update", None)
+    exception = getattr(event, "exception", None)
     logger.exception("Глобальная ошибка: %s", exception)
     return True
 
