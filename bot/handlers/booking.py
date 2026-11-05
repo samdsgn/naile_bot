@@ -263,7 +263,6 @@ async def enter_name(message: Message, state: FSMContext) -> None:
     if data.get("name"):
         # Имя уже заполнено — переходим к телефону
         await state.set_state(BookingStates.entering_phone)
-        from bot.keyboards import booking_phone_kb
         if data.get("phone"):
             # Телефон тоже есть — сразу к подтверждению
             await _finish_phone(message, state, data["phone"])
