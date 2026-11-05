@@ -41,8 +41,20 @@ async def contacts(cb: CallbackQuery) -> None:
     text = "\n".join(lines)
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     from bot.keyboards import back_kb
+    MAP_FILE_ID = "AgACAgIAAxkDAAOAauvuAAEjT1G18yJaRbCbaqAr95MAA-EfaxtnJ2BLUdKZEPoi2Q8BAAMCAAN4AAM9BA"
     kb_rows = back_kb().inline_keyboard
     if maps_url:
         kb_rows = [[InlineKeyboardButton(text="🗺 Открыть на Яндекс.Картах", url=maps_url)]] + kb_rows
-    await cb.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
+    kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
+    try:
+        await cb.message.answer_photo(photo=MAP_FILE_ID, caption=text, reply_markup=kb)
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+    except Exception:
+        try:
+            await cb.message.edit_text(text, reply_markup=kb)
+        except Exception:
+            await cb.message.answer(text, reply_markup=kb)
     await cb.answer()
