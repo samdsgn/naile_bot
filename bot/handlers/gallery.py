@@ -41,6 +41,7 @@ async def show_gallery(cb: CallbackQuery, state) -> None:
 
 @router.callback_query(F.data == "gallery_next")
 async def gallery_next(cb: CallbackQuery, state) -> None:
+    from bot.database.engine import async_session
     from bot.database.models import GalleryItem
 
     data = await state.get_data()
@@ -58,6 +59,7 @@ async def gallery_next(cb: CallbackQuery, state) -> None:
 
 @router.callback_query(F.data == "gallery_prev")
 async def gallery_prev(cb: CallbackQuery, state) -> None:
+    from bot.database.engine import async_session
     from bot.database.models import GalleryItem
 
     data = await state.get_data()
