@@ -93,7 +93,7 @@ async def main() -> None:
     logger.info("База данных инициализирована")
 
     # Планировщик напоминаний
-    scheduler_service.start_scheduler()
+    scheduler_service.start_scheduler(bot)
 
     # Middleware
     dp.update.middleware(RateLimitMiddleware(settings.RATE_LIMIT_MAX_REQUESTS, settings.RATE_LIMIT_WINDOW))

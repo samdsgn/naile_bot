@@ -8,6 +8,10 @@ import logging
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
+from aiogram import Bot
+
+_bot_instance: Bot | None = None
+
 from bot.config import settings
 from bot.database.engine import async_session
 from bot.database.models import Booking, BookingStatus
@@ -52,7 +56,7 @@ async def _check_reminders() -> None:
                     if not b or b.status not in (BookingStatus.pending, BookingStatus.confirmed) or b.reminder_2h_sent:
                         continue
                     b.reminder_2h_sent = True
-                    await session.flush()
+                    await session.commit()
                     text = (
                         f"🔔 <b>Напоминание за 2 часа</b>\n\n"
                         f"У вас запись #{booking.id}:\n"
@@ -60,14 +64,15 @@ async def _check_reminders() -> None:
                         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}\n\n"
                         "Ждём вас ✨"
                     )
-                    notifications._safe_send(None, booking.user_id, text)
+                    if _bot_instance:
+                        await notifications._safe_send(_bot_instance, booking.user.telegram_id, text)
                     continue
                 if delta <= datetime.timedelta(hours=24) and not booking.reminder_24h_sent:
                     b = await session.get(Booking, booking.id)
                     if not b or b.status not in (BookingStatus.pending, BookingStatus.confirmed) or b.reminder_24h_sent:
                         continue
                     b.reminder_24h_sent = True
-                    await session.flush()
+                    await session.commit()
                     text = (
                         f"🔔 <b>Напоминание за 24 часа</b>\n\n"
                         f"У вас запись #{booking.id}:\n"
@@ -75,12 +80,15 @@ async def _check_reminders() -> None:
                         f"Время: {booking.start_time.strftime('%H:%M')}–{booking.end_time.strftime('%H:%M')}\n\n"
                         "Ждём вас ✨"
                     )
-                    notifications._safe_send(None, booking.user_id, text)
+                    if _bot_instance:
+                        await notifications._safe_send(_bot_instance, booking.user.telegram_id, text)
             except Exception as exc:
                 logger.exception("Ошибка проверки напоминания для booking %s: %s", booking.id, exc)
 
 
-def start_scheduler() -> None:
+def start_scheduler(bot: Bot | None = None) -> None:
+    global _bot_instance
+    _bot_instance = bot
     scheduler.add_job(
         _check_reminders,
         trigger=IntervalTrigger(minutes=5),
