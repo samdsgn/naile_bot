@@ -12,6 +12,7 @@ from bot.database.engine import async_session
 from bot.database.models import BookingStatus
 from bot.database.repository import (
     get_booking,
+    list_active_services,
     list_user_bookings,
     update_booking_status,
 )
@@ -55,22 +56,54 @@ def _format_time(t: datetime.time) -> str:
 from bot.styles import booking_summary, empty_state, header, status_badge
 
 
+async def _show_upcoming(cb: CallbackQuery, user) -> None:
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    from bot.keyboards import main_menu_kb
+    async with async_session() as session:
+        bookings = await list_user_bookings(
+            session,
+            user.id,
+            statuses=[BookingStatus.pending, BookingStatus.confirmed],
+        )
+    today = datetime.date.today()
+    upcoming = [
+        b for b in bookings if b.booking_date >= today and b.status in (BookingStatus.pending, BookingStatus.confirmed)
+    ]
+    upcoming.sort(key=lambda b: (b.booking_date, b.start_time))
+    if not upcoming:
+        text = empty_state("У тебя пока нет предстоящих записей ✨")
+        kb = main_menu_kb()
+    else:
+        lines = [header("Мои записи") + "\n"]
+        for b in upcoming:
+            emoji = _status_emoji(b.status.value)
+            lines.append(
+                f"{emoji} #{b.id} {_format_date(b.booking_date)} "
+                f"{_format_time(b.start_time)}–{_format_time(b.end_time)}"
+            )
+        text = "\n".join(lines)
+        kb_rows = []
+        for b in upcoming:
+            kb_rows.append([InlineKeyboardButton(text=f"#{b.id} {_format_date(b.booking_date)} {_format_time(b.start_time)}", callback_data=f"mybooking_view_{b.id}")])
+        kb_rows.append([InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")])
+        kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
+    try:
+        await cb.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=kb)
+    await cb.answer()
+
 # ---- Вкладки ----
 
 
 @router.callback_query(F.data == "mybookings")
 async def my_bookings_tabs(cb: CallbackQuery) -> None:
     user = await _get_user(cb)
-    text = header("Мои записи") + "\n\nВыберите раздел:"
-    try:
-        await cb.message.edit_text(text, reply_markup=my_bookings_kb())
-    except Exception:
-        try:
-            await cb.message.delete()
-        except Exception:
-            pass
-        await cb.message.answer(text, reply_markup=my_bookings_kb())
-    await cb.answer()
+    await _show_upcoming(cb, user)
 
 
 # ---- Предстоящие ----
@@ -79,37 +112,36 @@ async def my_bookings_tabs(cb: CallbackQuery) -> None:
 @router.callback_query(F.data == "mybooking_upcoming")
 async def my_bookings_upcoming(cb: CallbackQuery) -> None:
     user = await _get_user(cb)
+    await _show_upcoming(cb, user)
+
+
+@router.callback_query(F.data.startswith("mybooking_reschedule_"))
+async def my_booking_reschedule(cb: CallbackQuery, state: FSMContext) -> None:
     user = await _get_user(cb)
+    booking_id = int(cb.data.split("_")[-1])
     async with async_session() as session:
-        bookings = await list_user_bookings(
-            session,
-            user.id,
-            statuses=[BookingStatus.pending, BookingStatus.confirmed],
-        )
-    # фильтруем прошедшие
-    today = datetime.date.today()
-    upcoming = [
-        b for b in bookings if b.booking_date >= today and b.status in (BookingStatus.pending, BookingStatus.confirmed)
-    ]
-    upcoming.sort(key=lambda b: (b.booking_date, b.start_time))
-    if not upcoming:
-        text = empty_state("У тебя пока нет предстоящих записей ✨")
-        kb = my_bookings_kb()
-    else:
-        lines = [header("Предстоящие записи") + "\n"]
-        for b in upcoming:
-            emoji = _status_emoji(b.status.value)
-            lines.append(
-                f"{emoji} #{b.id} {_format_date(b.booking_date)} "
-                f"{_format_time(b.start_time)}–{_format_time(b.end_time)}"
-            )
-        text = "\n".join(lines)
-        kb = my_bookings_kb()
-    await cb.message.edit_text(text, reply_markup=kb)
+        booking = await get_booking(session, booking_id)
+        if not booking or booking.user_id != user.id:
+            await cb.answer("Запись не найдена", show_alert=True)
+            return
+        if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
+            await cb.answer("Эту запись уже нельзя перенести", show_alert=True)
+            return
+        if booking.booking_date <= datetime.date.today():
+            await cb.answer("Нельзя перенести запись на сегодня или в прошлом", show_alert=True)
+            return
+        # Cancel the booking
+        booking.status = BookingStatus.cancelled
+        await session.commit()
+        service_id = booking.service_id
+    # Start new booking
+    await state.clear()
+    await state.set_state(BookingStates.choosing_service)
+    async with async_session() as session:
+        services = await list_active_services(session)
+    from bot.keyboards import booking_services_kb
+    await cb.message.answer("Запись отменена. Выбери новое время:", reply_markup=booking_services_kb(services))
     await cb.answer()
-
-
-# ---- История ----
 
 
 @router.callback_query(F.data == "mybooking_history")
@@ -244,9 +276,4 @@ async def my_booking_cancel_do(cb: CallbackQuery) -> None:
 @router.callback_query(F.data == "mybookings_back")
 async def my_bookings_back(cb: CallbackQuery) -> None:
     user = await _get_user(cb)
-    user = await _get_user(cb)
-    await cb.message.edit_text(
-        "<b>Мои записи</b>\n\nВыберите раздел:",
-        reply_markup=my_bookings_kb(),
-    )
-    await cb.answer()
+    await _show_upcoming(cb, user)

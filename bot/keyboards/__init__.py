@@ -101,8 +101,6 @@ def booking_back_kb(target: str = "booking_services") -> InlineKeyboardMarkup:
 
 def my_bookings_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📋 Предстоящие", callback_data="mybooking_upcoming")],
-        [InlineKeyboardButton(text="📁 История", callback_data="mybooking_history")],
         [InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")],
     ])
 
@@ -121,10 +119,11 @@ def booking_item_kb(booking_id: int) -> InlineKeyboardMarkup:
 
 def booking_detail_kb(booking_id: int, can_cancel: bool) -> InlineKeyboardMarkup:
     rows = [
-        [InlineKeyboardButton(text="← Назад", callback_data="mybookings_back")],
+        [InlineKeyboardButton(text="← Назад", callback_data="mybookings")],
     ]
     if can_cancel:
-        rows.insert(0, [InlineKeyboardButton(text="✖ Отменить запись", callback_data=f"mybooking_cancel_{booking_id}")])
+        rows.insert(0, [InlineKeyboardButton(text="🔄 Перенести", callback_data=f"mybooking_reschedule_{booking_id}")])
+        rows.insert(1, [InlineKeyboardButton(text="✖ Отменить запись", callback_data=f"mybooking_cancel_{booking_id}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
