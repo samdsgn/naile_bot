@@ -64,9 +64,12 @@ async def main_menu(cb: CallbackQuery) -> None:
         + "и записаться на удобное время."
     )
     from bot.keyboards import main_menu_kb
+    from aiogram.types import ReplyKeyboardRemove
     LOGO_FILE_ID = "AgACAgIAAxkDAAN5auvs5qsoGnj-lXwgqQE3EHeW1xgAAtsfaxtnJ2BLEwpgrx9tWdgBAAMCAAN3AAM9BA"
     try:
         await cb.message.answer_photo(photo=LOGO_FILE_ID, caption=text, reply_markup=main_menu_kb())
+        # Remove any leftover ReplyKeyboard
+        await cb.message.answer(" ", reply_markup=ReplyKeyboardRemove())
         try:
             await cb.message.delete()
         except Exception:
