@@ -126,15 +126,19 @@ async def text_mybookings(message: Message) -> None:
     from bot.database.engine import async_session
     from bot.database.repository import list_user_bookings, get_or_create_user
     from bot.keyboards import my_bookings_kb
+    import datetime
     async with async_session() as session:
         db_user = await get_or_create_user(session, telegram_id=message.from_user.id, name=message.from_user.full_name or "")
-        bookings = await list_user_bookings(session, db_user.id)
-    if not bookings:
-        await message.answer("У вас пока нет записей.", reply_markup=my_bookings_kb())
+        bookings = await list_user_bookings(session, db_user.id, statuses=None)
+    # Filter upcoming only
+    today = datetime.date.today()
+    upcoming = [b for b in bookings if b.booking_date >= today and b.status.value in ("pending", "confirmed")]
+    if not upcoming:
+        await message.answer("У вас пока нет предстоящих записей.", reply_markup=my_bookings_kb())
         return
-    text = "Ваши записи:\n\n"
-    for b in bookings[:5]:
-        text += f"#{b.id} — {b.booking_date} {b.start_time.strftime('%H:%M')}\n"
+    text = "Ваши предстоящие записи:\n\n"
+    for b in upcoming:
+        text += f"#{b.id} — {b.booking_date.strftime('%d.%m.%Y')} {b.start_time.strftime('%H:%M')}\n"
     await message.answer(text, reply_markup=my_bookings_kb())
 
 
