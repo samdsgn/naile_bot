@@ -340,8 +340,6 @@ async def _finish_phone(message: Message, state: FSMContext, phone: str) -> None
 @router.callback_query(F.data == "booking_confirm")
 async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
     user_tg = cb.from_user
-    async with async_session() as session:
-        user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
     data = await state.get_data()
     service_id = data.get("service_id")
     date_str = data.get("date")
@@ -363,12 +361,13 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
                 return
             service = await get_service(session, service_id)
             # Сохраняем имя и телефон в профиль пользователя
-            user.name = name
-            user.phone = phone
+            db_user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
+            db_user.name = name
+            db_user.phone = phone
             await session.flush()
             booking = await create_booking(
                 session,
-                user_id=user.id,
+                user_id=db_user.id,
                 service_id=service_id,
                 booking_date=booking_date,
                 start_time=start_time,
