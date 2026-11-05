@@ -64,13 +64,16 @@ async def main_menu(cb: CallbackQuery) -> None:
         + "и записаться на удобное время."
     )
     from bot.keyboards import main_menu_kb
-
+    LOGO_FILE_ID = "AgACAgIAAxkDAAN5auvs5qsoGnj-lXwgqQE3EHeW1xgAAtsfaxtnJ2BLEwpgrx9tWdgBAAMCAAN3AAM9BA"
     try:
-        await cb.message.edit_text(text, reply_markup=main_menu_kb())
-    except Exception:
+        await cb.message.answer_photo(photo=LOGO_FILE_ID, caption=text, reply_markup=main_menu_kb())
         try:
             await cb.message.delete()
         except Exception:
             pass
-        await cb.message.answer(text, reply_markup=main_menu_kb())
+    except Exception:
+        try:
+            await cb.message.edit_text(text, reply_markup=main_menu_kb())
+        except Exception:
+            await cb.message.answer(text, reply_markup=main_menu_kb())
     await cb.answer()
