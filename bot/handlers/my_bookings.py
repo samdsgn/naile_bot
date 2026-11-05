@@ -23,7 +23,7 @@ from bot.keyboards import (
     my_bookings_kb,
     my_history_kb,
 )
-from bot.services.booking_flow import is_slot_free
+from bot.services.booking_flow import get_available_dates, is_slot_free
 from bot.states.booking import BookingStates
 
 logger = logging.getLogger("naile")
