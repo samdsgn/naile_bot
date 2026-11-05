@@ -426,8 +426,12 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
         from aiogram import Bot
         from bot.services import notifications
         bot = cb.bot
-        await notifications.notify_master_new_booking(bot, booking, user, service)
-        await notifications.notify_client_booking_created(bot, booking, user, service)
+        # Get user from DB
+        from bot.database.repository import get_or_create_user
+        async with async_session() as usession:
+            db_user = await get_or_create_user(usession, telegram_id=cb.from_user.id, name=cb.from_user.full_name or cb.from_user.username)
+        await notifications.notify_master_new_booking(bot, booking, db_user, service)
+        await notifications.notify_client_booking_created(bot, booking, db_user, service)
     except Exception as exc:
         logger.exception("Не удалось отправить уведомление: %s", exc)
 
