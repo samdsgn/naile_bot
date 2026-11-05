@@ -260,7 +260,7 @@ async def my_booking_cancel_do(cb: CallbackQuery) -> None:
         )
         # Отменяем
         booking.status = BookingStatus.cancelled
-        await session.flush()
+        await session.commit()
         from bot.database.models import Service
         service = await session.get(Service, booking.service_id) if booking.service_id else None
     text = "Запись отменена ✨\n\nЕсли передумаешь — напиши, пожалуйста, заранее."
