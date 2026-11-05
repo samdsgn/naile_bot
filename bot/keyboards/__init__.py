@@ -10,6 +10,19 @@ from aiogram.types import (
 from bot.database.models import Service, GalleryItem
 
 
+def main_menu_reply_kb() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="✨ Записаться"), KeyboardButton(text="💅 Услуги и цены")],
+            [KeyboardButton(text="📸 Наши работы"), KeyboardButton(text="👩‍🎨 О мастере")],
+            [KeyboardButton(text="📍 Контакты"), KeyboardButton(text="📅 Мои записи")],
+            [KeyboardButton(text="❓ FAQ")],
+        ],
+        resize_keyboard=True,
+        input_field_placeholder="Выберите раздел...",
+    )
+
+
 def main_menu_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="✨ Записаться", callback_data="book")],
