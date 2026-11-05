@@ -87,7 +87,16 @@ async def _render_gallery_item(cb: CallbackQuery, item) -> None:
     ])
     media = InputMediaPhoto(media=item.file_id, caption=caption)
     try:
-        await cb.message.edit_media(media=media, reply_markup=kb)
+        # Try editing if message already has a photo
+        if cb.message.photo:
+            await cb.message.edit_media(media=media, reply_markup=kb)
+        else:
+            # First time: send new photo, delete old text message
+            await cb.message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
+            try:
+                await cb.message.delete()
+            except Exception:
+                pass
     except Exception:
         await cb.message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
     await cb.answer()
