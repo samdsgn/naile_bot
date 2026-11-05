@@ -34,12 +34,19 @@ async def about(cb: CallbackQuery) -> None:
         lines += ["", bio]
 
     text = "\n".join(lines)
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    from bot.keyboards import back_kb
+    MASTER_FILE_ID = "AgACAgQAAxkDAAODauvurGvviYQGI6MzRYhdp07oEW4AAukOaxtT0GVTjaYG5Ii5h1kBAAMCAAN5AAM9BA"
+    kb = back_kb()
     try:
-        await cb.message.edit_text(text, reply_markup=back_kb())
-    except Exception:
+        await cb.message.answer_photo(photo=MASTER_FILE_ID, caption=text, reply_markup=kb)
         try:
             await cb.message.delete()
         except Exception:
             pass
-        await cb.message.answer(text, reply_markup=back_kb())
+    except Exception:
+        try:
+            await cb.message.edit_text(text, reply_markup=kb)
+        except Exception:
+            await cb.message.answer(text, reply_markup=kb)
     await cb.answer()
