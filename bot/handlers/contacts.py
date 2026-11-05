@@ -24,6 +24,7 @@ async def contacts(cb: CallbackQuery) -> None:
         telegram = await get_setting(session, "contact_telegram")
         socials = await get_setting(session, "contact_socials")
         schedule = await get_setting(session, "contact_schedule")
+        maps_url = await get_setting(session, "contact_maps_url")
 
     lines = [f"<b>{studio_name}</b>"]
     if address:
@@ -38,5 +39,10 @@ async def contacts(cb: CallbackQuery) -> None:
         lines += [f"🕒 График: {schedule}"]
 
     text = "\n".join(lines)
-    await cb.message.edit_text(text, reply_markup=back_kb())
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    from bot.keyboards import back_kb
+    kb_rows = back_kb().inline_keyboard
+    if maps_url:
+        kb_rows = [[InlineKeyboardButton(text="🗺 Открыть на Яндекс.Картах", url=maps_url)]] + kb_rows
+    await cb.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
     await cb.answer()

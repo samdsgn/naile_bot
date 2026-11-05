@@ -405,11 +405,12 @@ async def _seed_demo_data(session: AsyncSession) -> None:
         "about_experience": "5 лет",
         "about_specialization": "маникюр, гель-лак, укрепление и дизайн",
         "about_bio": "Верю, что хороший маникюр — это про детали и уют. Работаю в спокойной атмосфере, без суеты и очередей.",
-        "contact_address": "ул. Примеровая, 1",
-        "contact_phone": "+7 (999) 000-00-00",
+        "contact_address": "Невский проспект, 28, Санкт-Петербург",
+        "contact_phone": "+7 (812) 123-45-67",
         "contact_telegram": "@naile_studio",
         "contact_socials": "https://t.me/naile_studio",
         "contact_schedule": "пн–сб 10:00–20:00, вс — выходной",
+        "contact_maps_url": "https://yandex.ru/maps/?text=Невский+проспект+28+Санкт-Петербург",
     }
     for key, value in default_settings.items():
         session.add(Setting(key=key, value=value))
