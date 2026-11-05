@@ -24,6 +24,7 @@ from bot.keyboards import (
     my_history_kb,
 )
 from bot.services.booking_flow import is_slot_free
+from bot.states.booking import BookingStates
 
 logger = logging.getLogger("naile")
 router = Router()
