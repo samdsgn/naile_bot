@@ -306,15 +306,32 @@ async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
         keyboard=[
             [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
             [KeyboardButton(text="✖ Отменить")],
+            [KeyboardButton(text="✨ Записаться"), KeyboardButton(text="💅 Услуги и цены")],
+            [KeyboardButton(text="📸 Наши работы"), KeyboardButton(text="👩‍🎨 О мастере")],
+            [KeyboardButton(text="📍 Контакты"), KeyboardButton(text="📅 Мои записи")],
+            [KeyboardButton(text="❓ FAQ"), KeyboardButton(text="🏠 Главное меню")],
         ],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
-    from bot.keyboards import main_menu_kb
     await cb.message.answer("Нажмите кнопку ниже, чтобы отправить контакт:", reply_markup=kb)
-    await cb.message.answer("Или вернитесь в меню:", reply_markup=main_menu_kb())
     await cb.answer()
 
+
+@router.message(BookingStates.entering_phone, F.text)
+async def process_phone_text(message: Message, state: FSMContext) -> None:
+    text = message.text
+    if text == "✖ Отменить":
+        await state.clear()
+        from aiogram.types import ReplyKeyboardRemove
+        await message.answer("Запись отменена.", reply_markup=ReplyKeyboardRemove())
+        return
+    # For any other text (menu buttons), clear state and show main menu
+    await state.clear()
+    from aiogram.types import ReplyKeyboardRemove
+    from bot.keyboards import main_menu_kb
+    await message.answer("Главное меню:", reply_markup=ReplyKeyboardRemove())
+    await message.answer("Выберите действие:", reply_markup=main_menu_kb())
 
 @router.message(BookingStates.entering_phone, F.contact)
 async def process_contact(message: Message, state: FSMContext) -> None:
