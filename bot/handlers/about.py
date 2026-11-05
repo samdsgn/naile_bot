@@ -34,5 +34,12 @@ async def about(cb: CallbackQuery) -> None:
         lines += ["", bio]
 
     text = "\n".join(lines)
-    await cb.message.edit_text(text, reply_markup=back_kb())
+    try:
+        await cb.message.edit_text(text, reply_markup=back_kb())
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=back_kb())
     await cb.answer()
