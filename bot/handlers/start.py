@@ -62,5 +62,12 @@ async def main_menu(cb: CallbackQuery) -> None:
     )
     from bot.keyboards import main_menu_kb
 
-    await cb.message.edit_text(text, reply_markup=main_menu_kb())
+    try:
+        await cb.message.edit_text(text, reply_markup=main_menu_kb())
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(text, reply_markup=main_menu_kb())
     await cb.answer()
