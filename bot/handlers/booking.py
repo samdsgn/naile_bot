@@ -49,6 +49,7 @@ def _weekday_name(d: datetime.date) -> str:
 
 @router.callback_query(F.data == "book")
 async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
     async with async_session() as session:
         services = await list_active_services(session)
     if not services:
