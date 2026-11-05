@@ -130,7 +130,7 @@ async def my_booking_reschedule(cb: CallbackQuery, state: FSMContext) -> None:
         if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
             await cb.answer("Эту запись уже нельзя перенести", show_alert=True)
             return
-        if booking.booking_date <= datetime.date.today():
+        if booking.booking_date < datetime.date.today():
             await cb.answer("Нельзя перенести запись на сегодня или в прошлом", show_alert=True)
             return
         # Cancel the booking
@@ -203,7 +203,7 @@ async def my_booking_detail(cb: CallbackQuery) -> None:
         + f"Стоимость: {service.price if service else '—'}\n"
         + f"Статус: {status_badge(booking.status)}"
     )
-    can_cancel = booking.status in (BookingStatus.pending, BookingStatus.confirmed) and booking.booking_date > datetime.date.today()
+    can_cancel = booking.status in (BookingStatus.pending, BookingStatus.confirmed) and booking.booking_date >= datetime.date.today()
     kb = booking_detail_kb(booking.id, can_cancel)
     try:
         await cb.message.edit_text(text, reply_markup=kb)
@@ -232,7 +232,7 @@ async def my_booking_cancel_confirm(cb: CallbackQuery) -> None:
         if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
             await cb.answer("Эту запись уже нельзя отменить", show_alert=True)
             return
-        if booking.booking_date <= datetime.date.today():
+        if booking.booking_date < datetime.date.today():
             await cb.answer("Нельзя отменить запись на сегодня или в прошлом", show_alert=True)
             return
     await cb.message.edit_text(
@@ -255,7 +255,7 @@ async def my_booking_cancel_do(cb: CallbackQuery) -> None:
         if booking.status not in (BookingStatus.pending, BookingStatus.confirmed):
             await cb.answer("Запись уже отменена или завершена", show_alert=True)
             return
-        if booking.booking_date <= datetime.date.today():
+        if booking.booking_date < datetime.date.today():
             await cb.answer("Нельзя отменить запись на сегодня или в прошлом", show_alert=True)
             return
         # Проверяем слот ещё раз (он освободится)
