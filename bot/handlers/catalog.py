@@ -77,15 +77,28 @@ async def show_service(cb: CallbackQuery) -> None:
 
     if service.image_path:
         try:
-            await cb.message.edit_caption(
+            await cb.message.answer_photo(
+                photo=service.image_path,
                 caption=caption,
                 reply_markup=service_detail_kb(service.id),
             )
+            try:
+                await cb.message.delete()
+            except Exception:
+                pass
+            await cb.answer()
             return
         except Exception:
             pass
 
-    await cb.message.edit_text(caption, reply_markup=service_detail_kb(service.id))
+    try:
+        await cb.message.edit_text(caption, reply_markup=service_detail_kb(service.id))
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer(caption, reply_markup=service_detail_kb(service.id))
     await cb.answer()
 
 
