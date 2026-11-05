@@ -122,10 +122,37 @@ async def text_contacts(message: Message) -> None:
 
 @router.message(F.text == "📅 Мои записи")
 async def text_mybookings(message: Message) -> None:
+    from bot.database.engine import async_session
+    from bot.database.repository import list_user_bookings, get_or_create_user
+    from bot.database.models import BookingStatus
+    from bot.styles import header, empty_state
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-    await message.answer("Нажмите кнопку ниже:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📅 Открыть мои записи", callback_data="mybookings")],
-    ]))
+    import datetime
+
+    async with async_session() as session:
+        db_user = await get_or_create_user(session, telegram_id=message.from_user.id, name=message.from_user.full_name or "")
+        bookings = await list_user_bookings(session, db_user.id, statuses=[BookingStatus.pending, BookingStatus.confirmed])
+
+    today = datetime.date.today()
+    upcoming = [b for b in bookings if b.booking_date >= today and b.status in (BookingStatus.pending, BookingStatus.confirmed)]
+    upcoming.sort(key=lambda b: (b.booking_date, b.start_time))
+
+    if not upcoming:
+        text = empty_state("У тебя пока нет предстоящих записей ✨")
+        kb = main_menu_kb()
+    else:
+        lines = [header("Мои записи") + "\n"]
+        for b in upcoming:
+            emoji = "✅" if b.status.value == "confirmed" else "⏳"
+            lines.append(f"{emoji} #{b.id} {b.booking_date.strftime('%d.%m')} {b.start_time.strftime('%H:%M')}–{b.end_time.strftime('%H:%M')}")
+        text = "\n".join(lines)
+        kb_rows = []
+        for b in upcoming:
+            kb_rows.append([InlineKeyboardButton(text=f"#{b.id} {b.booking_date.strftime('%d.%m')} {b.start_time.strftime('%H:%M')}", callback_data=f"mybooking_view_{b.id}")])
+        kb_rows.append([InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")])
+        kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
+
+    await message.answer(text, reply_markup=kb)
 
 
 @router.message(F.text == "❓ FAQ")
