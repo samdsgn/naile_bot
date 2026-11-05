@@ -50,7 +50,19 @@ def _weekday_name(d: datetime.date) -> str:
 @router.callback_query(F.data == "book")
 async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
+    user_tg = cb.from_user
+    # Предзаполняем имя и телефон из предыдущих записей
+    name = user_tg.full_name or user_tg.username
+    phone = None
     async with async_session() as session:
+        from bot.database.repository import list_user_bookings
+        bookings = await list_user_bookings(session, user_tg.id)
+        if bookings:
+            last = bookings[-1]
+            if last.name:
+                name = last.name
+            if last.phone:
+                phone = last.phone
         services = await list_active_services(session)
     if not services:
         await cb.message.edit_text(
@@ -59,9 +71,46 @@ async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
         await cb.answer()
         return
     await state.set_state(BookingStates.choosing_service)
-    await state.update_data(service_id=None, date=None, start_time=None, end_time=None, name=None, phone=None)
+    await state.update_data(service_id=None, date=None, start_time=None, end_time=None, name=name, phone=phone)
     await cb.message.edit_text(
         "Выбери услугу:", reply_markup=booking_services_kb(services)
+    )
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("book_svc_"))
+async def start_booking_from_service(cb: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
+    service_id = int(cb.data.split("_")[-1])
+    user_tg = cb.from_user
+    name = user_tg.full_name or user_tg.username
+    phone = None
+    async with async_session() as session:
+        service = await get_service(session, service_id)
+        if not service or not service.is_active:
+            await cb.answer("Услуга не найдена", show_alert=True)
+            return
+        from bot.database.repository import list_user_bookings
+        bookings = await list_user_bookings(session, user_tg.id)
+        if bookings:
+            last = bookings[-1]
+            if last.name:
+                name = last.name
+            if last.phone:
+                phone = last.phone
+    await state.update_data(service_id=service_id, name=name, phone=phone)
+    await state.set_state(BookingStates.choosing_date)
+    async with async_session() as session:
+        dates = await get_available_dates(session)
+    if not dates:
+        await cb.message.edit_text(
+            "Нет доступных дат. Попробуй позже.", reply_markup=back_kb("main_menu")
+        )
+        await cb.answer()
+        return
+    await cb.message.edit_text(
+        f"<b>{service.title}</b>\nВыбери дату:",
+        reply_markup=booking_dates_kb([(_weekday_name(d), d.isoformat()) for d in dates]),
     )
     await cb.answer()
 
@@ -158,6 +207,30 @@ async def choose_time(cb: CallbackQuery, state: FSMContext) -> None:
             await cb.answer("Этот слот уже занят, выбери другое время", show_alert=True)
             return
     await state.update_data(start_time=start_time.isoformat(), end_time=end_time.isoformat())
+    data = await state.get_data()
+    if data.get("name") and data.get("phone"):
+        # Имя и телефон уже есть — сразу к подтверждению
+        await state.set_state(BookingStates.confirming)
+        # Показываем подтверждение
+        service_id = data.get("service_id")
+        date_str = data.get("date")
+        name = data.get("name")
+        phone = data.get("phone")
+        async with async_session() as session:
+            service = await get_service(session, service_id) if service_id else None
+        text = (
+            f"<b>Проверьте данные:</b>\n\n"
+            f"Услуга: {service.title if service else service_id}\n"
+            f"Дата: {date_str}\n"
+            f"Время: {start_time.strftime('%H:%M')}–{end_time.strftime('%H:%M')}\n"
+            f"Имя: {name}\n"
+            f"Телефон: {phone}\n\n"
+            "Нажмите «Подтвердить» для записи."
+        )
+        from bot.keyboards import booking_confirm_kb
+        await cb.message.edit_text(text, reply_markup=booking_confirm_kb())
+        await cb.answer()
+        return
     await state.set_state(BookingStates.entering_name)
     await cb.message.edit_text(
         "Введите ваше имя:", reply_markup=booking_back_kb("booking_date")
@@ -170,11 +243,29 @@ async def choose_time(cb: CallbackQuery, state: FSMContext) -> None:
 
 @router.message(BookingStates.entering_name)
 async def enter_name(message: Message, state: FSMContext) -> None:
+    data = await state.get_data()
+    if data.get("name"):
+        # Имя уже заполнено — переходим к телефону
+        await state.set_state(BookingStates.entering_phone)
+        from bot.keyboards import booking_phone_kb
+        if data.get("phone"):
+            # Телефон тоже есть — сразу к подтверждению
+            await _finish_phone(message, state, data["phone"])
+            return
+        await message.answer(
+            f"Имя: {data['name']}\nКак с вами связаться? Выберите способ:",
+            reply_markup=booking_phone_kb(),
+        )
+        return
     name = message.text.strip() if message.text else ""
     if not name or len(name) < 2:
         await message.answer("Имя слишком короткое, попробуй ещё раз.")
         return
     await state.update_data(name=name)
+    data = await state.get_data()
+    if data.get("phone"):
+        await _finish_phone(message, state, data["phone"])
+        return
     await state.set_state(BookingStates.entering_phone)
     await message.answer(
         "Как с вами связаться? Выберите способ:", reply_markup=booking_phone_kb()
