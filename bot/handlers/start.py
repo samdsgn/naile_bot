@@ -122,6 +122,7 @@ async def text_contacts(message: Message) -> None:
 
 @router.message(F.text == "📅 Мои записи")
 async def text_mybookings(message: Message) -> None:
+    from bot.keyboards import main_menu_kb
     from bot.database.engine import async_session
     from bot.database.repository import list_user_bookings, get_or_create_user
     from bot.database.models import BookingStatus
