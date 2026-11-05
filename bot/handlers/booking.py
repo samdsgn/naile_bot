@@ -412,17 +412,23 @@ async def confirm_booking(cb: CallbackQuery, state: FSMContext) -> None:
             db_user.name = name
             db_user.phone = phone
             await session.flush()
-            booking = await create_booking(
-                session,
-                user_id=db_user.id,
-                service_id=service_id,
-                booking_date=booking_date,
-                start_time=start_time,
-                end_time=end_time,
-                status=BookingStatus.confirmed,
-            )
-            await session.flush()
-            booking_number = booking.id
+            try:
+                booking = await create_booking(
+                    session,
+                    user_id=db_user.id,
+                    service_id=service_id,
+                    booking_date=booking_date,
+                    start_time=start_time,
+                    end_time=end_time,
+                    status=BookingStatus.confirmed,
+                )
+                await session.flush()
+                booking_number = booking.id
+            except Exception as exc:
+                await session.rollback()
+                await cb.answer("К сожалению, этот слот только что заняли. Попробуйте другой.", show_alert=True)
+                await state.clear()
+                return
     text = (
         f"<b>ВАША ЗАПИСЬ #{booking_number}</b>\n\n"
         f"Услуга: {service.title if service else service_id}\n"
