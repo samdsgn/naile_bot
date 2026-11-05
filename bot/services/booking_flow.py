@@ -97,8 +97,6 @@ async def create_booking(
     booking_date: datetime.date,
     start_time: datetime.time,
     end_time: datetime.time,
-    name: str,
-    phone: str,
     status: BookingStatus = BookingStatus.confirmed,
 ) -> Booking:
     """Создаёт запись с проверкой слота в одной транзакции."""
