@@ -18,6 +18,7 @@ from bot.database.repository import (
 )
 from bot.keyboards import (
     booking_cancel_confirm_kb,
+    booking_dates_kb,
     booking_detail_kb,
     booking_item_kb,
     my_bookings_kb,
