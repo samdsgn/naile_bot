@@ -65,16 +65,26 @@ async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
             phone = db_user.phone
         services = await list_active_services(session)
     if not services:
-        await cb.message.edit_text(
-            "Пока нет доступных услуг 💅", reply_markup=main_menu_kb()
-        )
+        try:
+            await cb.message.edit_text("Пока нет доступных услуг 💅", reply_markup=main_menu_kb())
+        except Exception:
+            try:
+                await cb.message.delete()
+            except Exception:
+                pass
+            await cb.message.answer("Пока нет доступных услуг 💅", reply_markup=main_menu_kb())
         await cb.answer()
         return
     await state.set_state(BookingStates.choosing_service)
     await state.update_data(service_id=None, date=None, start_time=None, end_time=None, name=name, phone=phone)
-    await cb.message.edit_text(
-        "Выбери услугу:", reply_markup=booking_services_kb(services)
-    )
+    try:
+        await cb.message.edit_text("Выбери услугу:", reply_markup=booking_services_kb(services))
+    except Exception:
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
+        await cb.message.answer("Выбери услугу:", reply_markup=booking_services_kb(services))
     await cb.answer()
 
 
