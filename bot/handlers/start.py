@@ -97,7 +97,7 @@ async def text_gallery(message: Message, state) -> None:
     await message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
 
 
-@router.message(F.text == "👩‍🎨 О мастère")
+@router.message(F.text.contains("О мастère"))
 async def text_about(message: Message) -> None:
     from bot.keyboards import back_kb
     MASTER_FILE_ID = "AgACAgIAAxkDAAOHauvxROowZmU8btozDCo9wWy4KHAAAuUfaxtnJ2BLnf2SBqDC4CQBAAMCAAN5AAM9BA"
