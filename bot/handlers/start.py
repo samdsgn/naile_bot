@@ -76,8 +76,25 @@ async def text_catalog(message: Message) -> None:
 
 
 @router.message(F.text == "📸 Наши работы")
-async def text_gallery(message: Message) -> None:
-    await message.answer("Галерея работ доступна в меню. Нажмите '📸 Наши работы' в inline-меню или используйте команду /start")
+async def text_gallery(message: Message, state) -> None:
+    from bot.database.engine import async_session
+    from bot.database.repository import list_gallery
+    from bot.keyboards import back_kb
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    async with async_session() as session:
+        items = await list_gallery(session)
+    if not items:
+        await message.answer("Пока здесь нет работ ✨", reply_markup=back_kb("main_menu"))
+        return
+    await state.update_data(gallery_items=[item.id for item in items], gallery_index=0)
+    item = items[0]
+    caption = item.caption or "✨"
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="←", callback_data="gallery_prev"),
+         InlineKeyboardButton(text="→", callback_data="gallery_next")],
+        [InlineKeyboardButton(text="← Назад", callback_data="main_menu")],
+    ])
+    await message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
 
 
 @router.message(F.text == "👩‍🎨 О мастере")
