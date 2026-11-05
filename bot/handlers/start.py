@@ -6,7 +6,7 @@ import logging
 
 from aiogram import Router, F
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, InlineKeyboardMarkup, InlineKeyboardButton
 
 from bot.config import settings
 from bot.styles import header
@@ -80,7 +80,6 @@ async def text_gallery(message: Message, state) -> None:
     from bot.database.engine import async_session
     from bot.database.repository import list_gallery
     from bot.keyboards import back_kb
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     async with async_session() as session:
         items = await list_gallery(session)
     if not items:
@@ -137,9 +136,12 @@ async def text_mybookings(message: Message) -> None:
         await message.answer("У вас пока нет предстоящих записей.", reply_markup=my_bookings_kb())
         return
     text = "Ваши предстоящие записи:\n\n"
+    rows = []
     for b in upcoming:
         text += f"#{b.id} — {b.booking_date.strftime('%d.%m.%Y')} {b.start_time.strftime('%H:%M')}\n"
-    await message.answer(text, reply_markup=my_bookings_kb())
+        rows.append([InlineKeyboardButton(text=f"#{b.id} — подробнее", callback_data=f"mybooking_{b.id}")])
+    rows.append([InlineKeyboardButton(text="← Назад", callback_data="main_menu")])
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
 
 @router.message(F.text == "❓ FAQ")
