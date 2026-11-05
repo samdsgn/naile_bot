@@ -229,12 +229,12 @@ async def _finish_phone(message: Message, state: FSMContext, phone: str) -> None
     async with async_session() as session:
         service = await get_service(session, service_id) if service_id else None
     text = (
-        f"<b>Проверьте данные:</b>\\n\\n"
-        f"Услуга: {service.title if service else service_id}\\n"
-        f"Дата: {date_str}\\n"
-        f"Время: {start_str}–{end_str}\\n"
-        f"Имя: {name}\\n"
-        f"Телефон: {phone}\\n\\n"
+        f"<b>Проверьте данные:</b>\n\n"
+        f"Услуга: {service.title if service else service_id}\n"
+        f"Дата: {date_str}\n"
+        f"Время: {start_str}–{end_str}\n"
+        f"Имя: {name}\n"
+        f"Телефон: {phone}\n\n"
         "Нажмите «Подтвердить» для записи."
     )
     await state.set_state(BookingStates.confirming)
