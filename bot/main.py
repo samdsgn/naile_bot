@@ -97,7 +97,7 @@ async def main() -> None:
 
     # Middleware
     dp.update.middleware(RateLimitMiddleware(settings.RATE_LIMIT_MAX_REQUESTS, settings.RATE_LIMIT_WINDOW))
-    dp.update.middleware(AuthMiddleware(async_session))
+    dp.update.middleware(AuthMiddleware())
 
     # Глобальный обработчик ошибок
     dp.errors.register(_global_error_handler)

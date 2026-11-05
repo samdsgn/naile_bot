@@ -12,7 +12,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY bot/ ./bot/
 COPY data/ ./data/
-COPY assets/ ./assets/
 
 # Бот запускается из /app, где лежит bot/
 WORKDIR /app
