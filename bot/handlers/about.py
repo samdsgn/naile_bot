@@ -29,9 +29,12 @@ async def about(cb: CallbackQuery) -> None:
         f"<b>Мастер — {name}</b>",
         f"Опыт: {experience}",
         f"Специализация: {specialization}",
+        "",
+        "Привет! Я Анна — мастер маникюра с душой и руками, которые творят чудеса ✨",
+        "Каждый ноготок для меня — это маленькое произведение искусства.",
+        "Работаю аккуратно, быстро и с любовью к деталям.",
+        "Приходи — сделаем твои ручки красивыми! 💅",
     ]
-    if bio:
-        lines += ["", bio]
 
     text = "\n".join(lines)
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
