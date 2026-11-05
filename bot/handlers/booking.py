@@ -41,7 +41,9 @@ router = Router()
 
 
 def _weekday_name(d: datetime.date) -> str:
-    return d.strftime("%a, %d %b")
+    weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+    return f"{weekdays[d.weekday()]}, {d.day} {months[d.month - 1]}"
 
 
 # ---- Начало записи ----
@@ -55,8 +57,10 @@ async def start_booking(cb: CallbackQuery, state: FSMContext) -> None:
     name = user_tg.full_name or user_tg.username
     phone = None
     async with async_session() as session:
+        from bot.database.repository import get_or_create_user
+        db_user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
         from bot.database.repository import list_user_bookings
-        bookings = await list_user_bookings(session, user_tg.id)
+        bookings = await list_user_bookings(session, db_user.id)
         if bookings:
             last = bookings[-1]
             if last.name:
@@ -90,8 +94,9 @@ async def start_booking_from_service(cb: CallbackQuery, state: FSMContext) -> No
         if not service or not service.is_active:
             await cb.answer("Услуга не найдена", show_alert=True)
             return
-        from bot.database.repository import list_user_bookings
-        bookings = await list_user_bookings(session, user_tg.id)
+        from bot.database.repository import get_or_create_user, list_user_bookings
+        db_user = await get_or_create_user(session, telegram_id=user_tg.id, name=user_tg.full_name or user_tg.username)
+        bookings = await list_user_bookings(session, db_user.id)
         if bookings:
             last = bookings[-1]
             if last.name:
