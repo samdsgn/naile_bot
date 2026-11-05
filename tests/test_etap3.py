@@ -93,8 +93,6 @@ async def test_successful_booking(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="Тест",
-            phone="+79991234567",
             status=BookingStatus.confirmed,
         )
         assert booking.id is not None
@@ -121,8 +119,6 @@ async def test_parallel_booking_denied(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="User1",
-            phone="+79990000001",
         )
         first_start, first_end = b1.start_time, b1.end_time
     async with session.begin():
@@ -134,8 +130,6 @@ async def test_parallel_booking_denied(session: AsyncSession) -> None:
                 booking_date=booking_date,
                 start_time=first_start,
                 end_time=first_end,
-                name="User2",
-                phone="+79990000002",
             )
 
 
@@ -157,8 +151,6 @@ async def test_long_service_overlap(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="Long",
-            phone="+79990000003",
         )
     candidate_start = (
         datetime.datetime.combine(datetime.date.today(), start)

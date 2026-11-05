@@ -121,7 +121,7 @@ async def test_booking_status_change(session: AsyncSession) -> None:
         booking_date = dates[0]
         times = await get_available_times(session, booking_date, service.duration)
         start, end = times[0]
-        b = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end, name="U", phone="+79990000001")
+        b = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end)
         booking_id = b.id
     await update_booking_status(session, booking_id, BookingStatus.cancelled)
     from bot.database.models import Booking

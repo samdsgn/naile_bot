@@ -79,10 +79,10 @@ async def test_booking_creation_and_double_booking_blocked(session: AsyncSession
     booking_date = dates[0]
     times = await get_available_times(session, booking_date, service.duration)
     start, end = times[0]
-    b1 = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end, name="Final", phone="+79990000001")
+    b1 = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end)
     assert b1.id is not None
     with pytest.raises(ValueError):
-        await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end, name="Final2", phone="+79990000002")
+        await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end)
 
 
 @pytest.mark.asyncio
@@ -96,7 +96,7 @@ async def test_cancel_booking_and_notify(session: AsyncSession) -> None:
     booking_date = dates[0]
     times = await get_available_times(session, booking_date, service.duration)
     start, end = times[0]
-    booking = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end, name="Cancel", phone="+79990000003")
+    booking = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end)
     await update_booking_status(session, booking.id, BookingStatus.cancelled)
     b = await get_booking(session, booking.id)
     assert b.status == BookingStatus.cancelled
@@ -120,7 +120,7 @@ async def test_admin_access_and_client_isolation(session: AsyncSession) -> None:
     booking_date = dates[0]
     times = await get_available_times(session, booking_date, service.duration)
     start, end = times[0]
-    booking = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end, name="Other", phone="+79990000004")
+    booking = await create_booking(session, user_id=user.id, service_id=service.id, booking_date=booking_date, start_time=start, end_time=end)
     from bot.handlers.admin import _is_admin
     assert _is_admin(admin) is True
     assert _is_admin(user) is False

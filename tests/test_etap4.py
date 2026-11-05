@@ -89,8 +89,6 @@ async def test_view_upcoming(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="U1",
-            phone="+79990000001",
             status=BookingStatus.confirmed,
         )
     bookings = await list_user_bookings(
@@ -119,8 +117,6 @@ async def test_view_history(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="U2",
-            phone="+79990000002",
             status=BookingStatus.confirmed,
         )
         await update_booking_status(session, b.id, BookingStatus.cancelled)
@@ -149,8 +145,6 @@ async def test_cancel_booking(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="U3",
-            phone="+79990000003",
             status=BookingStatus.confirmed,
         )
         booking_id = b.id
@@ -180,8 +174,6 @@ async def test_cannot_cancel_other_user_booking(session: AsyncSession) -> None:
             booking_date=booking_date,
             start_time=start,
             end_time=end,
-            name="U4",
-            phone="+79990000004",
             status=BookingStatus.confirmed,
         )
         booking_id = b.id
