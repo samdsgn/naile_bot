@@ -270,7 +270,14 @@ async def enter_name(message: Message, state: FSMContext) -> None:
     )
 
 
-# ---- Телефон ----
+@router.message(BookingStates.entering_phone, F.text == "✖ Отменить")
+async def cancel_via_text(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    from bot.keyboards import main_menu_kb
+    await message.answer("Запись отменена. Если передумаешь — я всегда здесь ✨", reply_markup=main_menu_kb())
+    # Remove reply keyboard
+    from aiogram.types import ReplyKeyboardRemove
+    await message.answer(" ", reply_markup=ReplyKeyboardRemove())
 
 
 @router.callback_query(F.data == "booking_send_contact")
@@ -278,7 +285,10 @@ async def request_contact(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(BookingStates.entering_phone)
     from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
     kb = ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="📱 Отправить номер", request_contact=True)]],
+        keyboard=[
+            [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
+            [KeyboardButton(text="✖ Отменить")],
+        ],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
