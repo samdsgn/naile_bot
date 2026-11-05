@@ -97,10 +97,23 @@ async def text_gallery(message: Message, state) -> None:
     await message.answer_photo(photo=item.file_id, caption=caption, reply_markup=kb)
 
 
-@router.message(F.text == "👩‍🎨 О мастере")
+@router.message(F.text == "👩‍🎨 О мастère")
 async def text_about(message: Message) -> None:
-    # about handler is callback-based; just show info
-    await message.answer("О мастере Анна:\n\nМастер маникюра с опытом работы. Специализация: маникюр, гель-лак, дизайн ногтей, наращивание.\n\nЗапись через бота ✨")
+    from bot.keyboards import back_kb
+    MASTER_FILE_ID = "AgACAgIAAxkDAAOHauvxROowZmU8btozDCo9wWy4KHAAAuUfaxtnJ2BLnf2SBqDC4CQBAAMCAAN5AAM9BA"
+    text = (
+        "<b>Мастер — Анна</b>\n"
+        "Опыт: 5 лет\n"
+        "Специализация: маникюр, гель-лак, укрепление и дизайн\n\n"
+        "Привет! Я Анна — мастер маникюра с душой и руками, которые творят чудеса ✨\n"
+        "Каждый ноготок для меня — это маленькое произведение искусства.\n"
+        "Работаю аккуратно, быстро и с любовью к деталям.\n"
+        "Приходи — сделаем твои ручки красивыми! 💅"
+    )
+    try:
+        await message.answer_photo(photo=MASTER_FILE_ID, caption=text, reply_markup=back_kb("main_menu"))
+    except Exception:
+        await message.answer(text, reply_markup=back_kb("main_menu"))
 
 
 @router.message(F.text == "📍 Контакты")
