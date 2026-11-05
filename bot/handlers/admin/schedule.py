@@ -14,7 +14,7 @@ from bot.database.repository import (
     get_working_hours,
     save_working_hour,
 )
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_schedule_day_kb, admin_schedule_kb
 from bot.states.admin import AdminScheduleStates
@@ -23,7 +23,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_schedule")
-async def admin_schedule(cb: CallbackQuery, user) -> None:
+async def admin_schedule(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -38,7 +40,9 @@ async def admin_schedule(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_schedule_day_"))
-async def admin_schedule_day(cb: CallbackQuery, user) -> None:
+async def admin_schedule_day(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -54,7 +58,9 @@ async def admin_schedule_day(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_schedule_toggle_"))
-async def admin_schedule_toggle(cb: CallbackQuery, user) -> None:
+async def admin_schedule_toggle(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -70,7 +76,8 @@ async def admin_schedule_toggle(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_schedule_edit_"))
-async def admin_schedule_edit(cb: CallbackQuery, user: User, state) -> None:
+async def admin_schedule_edit(cb: CallbackQuery, state) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

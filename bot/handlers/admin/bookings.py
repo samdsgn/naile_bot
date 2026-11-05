@@ -17,7 +17,7 @@ from bot.database.repository import (
     list_all_bookings,
     update_booking_status,
 )
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_bookings_kb, admin_booking_detail_kb, admin_confirm_kb, admin_kb
 from bot.services import notifications
@@ -27,7 +27,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_bookings")
-async def admin_bookings(cb: CallbackQuery, user) -> None:
+async def admin_bookings(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -49,7 +51,8 @@ async def admin_bookings(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_booking_"))
-async def admin_booking_detail(cb: CallbackQuery, user: User) -> None:
+async def admin_booking_detail(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -75,7 +78,8 @@ async def admin_booking_detail(cb: CallbackQuery, user: User) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_booking_set_status_"))
-async def admin_booking_set_status(cb: CallbackQuery, user: User) -> None:
+async def admin_booking_set_status(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -102,7 +106,8 @@ async def admin_booking_set_status(cb: CallbackQuery, user: User) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_booking_cancel_"))
-async def admin_booking_cancel(cb: CallbackQuery, user: User) -> None:
+async def admin_booking_cancel(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -115,7 +120,8 @@ async def admin_booking_cancel(cb: CallbackQuery, user: User) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_confirm_cancel_"))
-async def admin_confirm_cancel(cb: CallbackQuery, user: User) -> None:
+async def admin_confirm_cancel(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

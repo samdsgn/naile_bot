@@ -15,7 +15,7 @@ from bot.database.repository import (
     list_active_services,
     update_service,
 )
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_services_kb, admin_kb
 from bot.states.admin import AdminServiceStates
@@ -25,7 +25,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_services")
-async def admin_services(cb: CallbackQuery, user) -> None:
+async def admin_services(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -41,7 +43,8 @@ async def admin_services(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data == "admin_service_add")
-async def admin_service_add(cb: CallbackQuery, user: User, state) -> None:
+async def admin_service_add(cb: CallbackQuery, state) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -94,7 +97,8 @@ async def admin_service_duration(message: Message, state) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_service_toggle_"))
-async def admin_service_toggle(cb: CallbackQuery, user: User) -> None:
+async def admin_service_toggle(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

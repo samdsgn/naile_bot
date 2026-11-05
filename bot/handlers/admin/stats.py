@@ -16,7 +16,7 @@ from bot.database.repository import (
     get_service,
     list_all_bookings,
 )
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import back_kb
 from bot.styles import header
@@ -25,7 +25,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_stats")
-async def admin_stats(cb: CallbackQuery, user) -> None:
+async def admin_stats(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

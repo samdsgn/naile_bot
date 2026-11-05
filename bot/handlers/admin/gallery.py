@@ -14,7 +14,7 @@ from bot.database.repository import (
     remove_gallery_item,
     toggle_gallery_item,
 )
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_gallery_kb, admin_kb
 from bot.states.admin import AdminGalleryStates
@@ -24,7 +24,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_gallery")
-async def admin_gallery(cb: CallbackQuery, user) -> None:
+async def admin_gallery(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -39,7 +41,8 @@ async def admin_gallery(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data == "admin_gallery_add")
-async def admin_gallery_add(cb: CallbackQuery, user: User, state) -> None:
+async def admin_gallery_add(cb: CallbackQuery, state) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -63,7 +66,8 @@ async def admin_gallery_add_photo(message: Message, state) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_gallery_toggle_"))
-async def admin_gallery_toggle(cb: CallbackQuery, user: User) -> None:
+async def admin_gallery_toggle(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -79,7 +83,8 @@ async def admin_gallery_toggle(cb: CallbackQuery, user: User) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_gallery_delete_"))
-async def admin_gallery_delete(cb: CallbackQuery, user: User) -> None:
+async def admin_gallery_delete(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

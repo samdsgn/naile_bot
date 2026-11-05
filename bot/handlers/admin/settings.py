@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery, Message
 
 from bot.database.engine import async_session
 from bot.database.repository import get_setting, set_setting
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_kb, admin_settings_kb
 from bot.states.admin import AdminSettingsStates
@@ -18,7 +18,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_settings")
-async def admin_settings(cb: CallbackQuery, user) -> None:
+async def admin_settings(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
@@ -31,7 +33,8 @@ async def admin_settings(cb: CallbackQuery, user) -> None:
 
 
 @admin_router.callback_query(F.data.startswith("admin_settings_key_"))
-async def admin_settings_key(cb: CallbackQuery, user: User, state) -> None:
+async def admin_settings_key(cb: CallbackQuery, state) -> None:
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return

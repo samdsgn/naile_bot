@@ -27,6 +27,13 @@ logger = logging.getLogger("naile")
 router = Router()
 
 
+async def _get_user(cb: CallbackQuery):
+    from bot.database.repository import get_or_create_user
+    from bot.database.engine import async_session
+    async with async_session() as session:
+        return await get_or_create_user(session, telegram_id=cb.from_user.id, name=cb.from_user.full_name or cb.from_user.username)
+
+
 def _status_emoji(status: str) -> str:
     return {
         "pending": "⏳",
@@ -52,7 +59,8 @@ from bot.styles import booking_summary, empty_state, header, status_badge
 
 
 @router.callback_query(F.data == "mybookings")
-async def my_bookings_tabs(cb: CallbackQuery, user) -> None:
+async def my_bookings_tabs(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
     await cb.message.edit_text(
         header("Мои записи") + "\n\nВыберите раздел:",
         reply_markup=my_bookings_kb(),
@@ -64,7 +72,9 @@ async def my_bookings_tabs(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data == "mybooking_upcoming")
-async def my_bookings_upcoming(cb: CallbackQuery, user) -> None:
+async def my_bookings_upcoming(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     async with async_session() as session:
         bookings = await list_user_bookings(
             session,
@@ -98,7 +108,9 @@ async def my_bookings_upcoming(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data == "mybooking_history")
-async def my_bookings_history(cb: CallbackQuery, user) -> None:
+async def my_bookings_history(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     async with async_session() as session:
         bookings = await list_user_bookings(
             session,
@@ -127,7 +139,9 @@ async def my_bookings_history(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data.startswith("mybooking_view_"))
-async def my_booking_detail(cb: CallbackQuery, user) -> None:
+async def my_booking_detail(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     booking_id = int(cb.data.split("_")[-1])
     async with async_session() as session:
         booking = await get_booking(session, booking_id)
@@ -155,7 +169,9 @@ async def my_booking_detail(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data.startswith("mybooking_cancel_"))
-async def my_booking_cancel_confirm(cb: CallbackQuery, user) -> None:
+async def my_booking_cancel_confirm(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     booking_id = int(cb.data.split("_")[-1])
     async with async_session() as session:
         booking = await get_booking(session, booking_id)
@@ -176,7 +192,9 @@ async def my_booking_cancel_confirm(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data.startswith("mybooking_cancel_do_"))
-async def my_booking_cancel_do(cb: CallbackQuery, user) -> None:
+async def my_booking_cancel_do(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     booking_id = int(cb.data.split("_")[-1])
     async with async_session() as session:
         booking = await get_booking(session, booking_id)
@@ -219,7 +237,9 @@ async def my_booking_cancel_do(cb: CallbackQuery, user) -> None:
 
 
 @router.callback_query(F.data == "mybookings_back")
-async def my_bookings_back(cb: CallbackQuery, user) -> None:
+async def my_bookings_back(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     await cb.message.edit_text(
         "<b>Мои записи</b>\n\nВыберите раздел:",
         reply_markup=my_bookings_kb(),

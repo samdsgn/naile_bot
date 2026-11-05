@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from bot.database.engine import async_session
 from bot.database.models import User
-from bot.handlers.admin._shared import is_admin
+from bot.handlers.admin._shared import is_admin, _get_user
 admin_router = Router()
 from bot.keyboards import admin_clients_kb
 from bot.styles import empty_state
@@ -19,7 +19,9 @@ logger = logging.getLogger("naile")
 
 
 @admin_router.callback_query(F.data == "admin_clients")
-async def admin_clients(cb: CallbackQuery, user) -> None:
+async def admin_clients(cb: CallbackQuery) -> None:
+    user = await _get_user(cb)
+    user = await _get_user(cb)
     if not is_admin(user):
         await cb.answer("Нет доступа", show_alert=True)
         return
