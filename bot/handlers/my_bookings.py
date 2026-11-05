@@ -142,11 +142,10 @@ async def my_booking_reschedule(cb: CallbackQuery, state: FSMContext) -> None:
         await state.clear()
         await state.set_state(BookingStates.choosing_date)
         await state.update_data(service_id=service_id, date=None, start_time=None, end_time=None, name=user_name, phone=user_phone)
-        from bot.services.booking_flow import get_available_dates
-        from bot.keyboards import booking_dates_kb
         async with async_session() as session:
-            dates = await get_available_dates(session, service_id)
-        await cb.message.answer("Выбери новую дату:", reply_markup=booking_dates_kb(dates))
+            dates = await get_available_dates(session)
+        from bot.handlers.booking import _weekday_name
+        await cb.message.answer("Выбери новую дату:", reply_markup=booking_dates_kb([(_weekday_name(d), d.isoformat()) for d in dates]))
         await cb.answer()
 
 
