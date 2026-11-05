@@ -58,7 +58,7 @@ async def cmd_demo(message: Message) -> None:
 @router.message(F.text == "✨ Записаться")
 async def text_book(message: Message) -> None:
     from bot.database.engine import async_session
-    from bot.database.repository import list_services
+    from bot.database.repository import list_active_services as list_services
     from bot.keyboards import catalog_kb
     async with async_session() as session:
         services = await list_services(session)
@@ -68,7 +68,7 @@ async def text_book(message: Message) -> None:
 @router.message(F.text == "💅 Услуги и цены")
 async def text_catalog(message: Message) -> None:
     from bot.database.engine import async_session
-    from bot.database.repository import list_services
+    from bot.database.repository import list_active_services as list_services
     from bot.keyboards import catalog_kb
     async with async_session() as session:
         services = await list_services(session)
