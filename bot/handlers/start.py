@@ -77,28 +77,37 @@ async def text_catalog(message: Message) -> None:
 
 @router.message(F.text == "📸 Наши работы")
 async def text_gallery(message: Message) -> None:
-    from bot.handlers.gallery import show_gallery
-    # gallery handler is callback-based; send inline keyboard instead
-    from bot.keyboards import gallery_kb
-    await message.answer("Галерея работ:", reply_markup=gallery_kb(0))
+    await message.answer("Галерея работ доступна в меню. Нажмите '📸 Наши работы' в inline-меню или используйте команду /start")
 
 
 @router.message(F.text == "👩‍🎨 О мастере")
 async def text_about(message: Message) -> None:
     from bot.handlers.about import show_about
-    await message.answer("О мастере:", reply_markup=None)
+    # about handler is callback-based; just show info
+    await message.answer("О мастере Анна:\n\nМастер маникюра с опытом работы. Специализация: маникюр, гель-лак, дизайн ногтей, наращивание.\n\nЗапись через бота ✨")
 
 
 @router.message(F.text == "📍 Контакты")
 async def text_contacts(message: Message) -> None:
     from bot.handlers.contacts import show_contacts
-    await message.answer("Контакты:", reply_markup=None)
+    await message.answer("Контакты:\n\n📍 Невский проспект, 28, Санкт-Петербург\n📞 +7 (999) 123-45-67\n🕐 Пн-Вс: 10:00-21:00\n\nЯндекс.Карты: https://yandex.ru/maps")
 
 
 @router.message(F.text == "📅 Мои записи")
 async def text_mybookings(message: Message) -> None:
-    from bot.handlers.my_bookings import show_my_bookings
-    await message.answer("Мои записи:", reply_markup=None)
+    from bot.database.engine import async_session
+    from bot.database.repository import list_user_bookings, get_or_create_user
+    from bot.keyboards import my_bookings_kb
+    async with async_session() as session:
+        db_user = await get_or_create_user(session, telegram_id=message.from_user.id, name=message.from_user.full_name or "")
+        bookings = await list_user_bookings(session, db_user.id)
+    if not bookings:
+        await message.answer("У вас пока нет записей.", reply_markup=my_bookings_kb())
+        return
+    text = "Ваши записи:\n\n"
+    for b in bookings[:5]:
+        text += f"#{b.id} — {b.booking_date} {b.start_time.strftime('%H:%M')}\n"
+    await message.answer(text, reply_markup=my_bookings_kb())
 
 
 @router.message(F.text == "❓ FAQ")
