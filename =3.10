@@ -1,9 +1,0 @@
-Collecting APScheduler
-  Downloading apscheduler-3.11.3-py3-none-any.whl.metadata (6.5 kB)
-Collecting tzlocal>=3.0 (from APScheduler)
-  Downloading tzlocal-5.4.5-py3-none-any.whl.metadata (7.7 kB)
-Downloading apscheduler-3.11.3-py3-none-any.whl (66 kB)
-Downloading tzlocal-5.4.5-py3-none-any.whl (18 kB)
-Installing collected packages: tzlocal, APScheduler
-
-Successfully installed APScheduler-3.11.3 tzlocal-5.4.5
