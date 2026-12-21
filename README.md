@@ -1,4 +1,6 @@
-# NAILÉ — Telegram Bot for Nail Studio
+# NAILÉ — Telegram-бот для nail-студии
+
+**Русский** · [English](README.en.md)
 
 ![NAILÉ Logo](assets/logo.png)
 
